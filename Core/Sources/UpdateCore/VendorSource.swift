@@ -38,6 +38,10 @@ struct VendorSource {
             confidence: .medium,
             note: "Version des Handbuchs, der Download verlangt eine Anmeldung",
             link: "https://www.hello2morrow.com/products/sonargraph"),
+        "com.bkl.HUE-Intuition": VendorSource(
+            url: "https://huehd.com/de/unterstutzung/faq-2/",
+            pattern: #"HUEIntuitionMAC\.zip"[^>]*>\s*HUE Intuition version ([0-9.]+)"#,
+            link: "https://huehd.com/de/unterstutzung/faq-2/#faq-4240"),
         "org.python.IDLE": VendorSource(
             url: "https://endoflife.date/api/python/{major.minor}.json",
             pattern: #""latest":\s*"([0-9.]+)""#,

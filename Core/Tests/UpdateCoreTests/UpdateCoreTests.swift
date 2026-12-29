@@ -175,3 +175,9 @@ private let casks = """
     #expect(FusionSource.releaseNotes(in: "<a href=\"\(notes)\">x</a><a href=\"\(notes)\">y</a><a href=\"\(base)26H1.html\">z</a>") == [notes])
     #expect(FusionSource.release(in: "<b>VMware Fusion Pro 26H1u1</b> | 03 SEP 2026 | <b>Build 25689522</b>") == .init(name: "26H1u1", build: 25689522))
 }
+
+@Test func hueIntuitionUsesCurrentMacVersion() throws {
+    let source = try #require(VendorSource.known["com.bkl.HUE-Intuition"])
+    let html = #"<a href="x/HUEIntuitionWIN.zip">HUE Intuition version 3.0.0.0 (Windows)</a><a href="x/HUEIntuitionMAC.zip">HUE Intuition version 2.0.0.4 (macOS)</a><a href="x/HUEIntuitionMAC-QT.zip">HUE Intuition version 9.7.1.9 (alt)</a>"#
+    #expect(try source.version(in: html) == "2.0.0.4")
+}
