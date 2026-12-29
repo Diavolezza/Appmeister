@@ -55,6 +55,26 @@ struct CaskCatalog: Sendable {
         return best.map { ($0.entry, $0.byID ? .medium : .low) }
     }
 
+    /// Findet eine neuere App desselben Herstellers mit anderem Dateinamen, etwa SilentKnight3.app zu SilentKnight.app.
+    func successor(of app: InstalledApp, installedFiles: Set<String>) -> Finding? {
+        let id = app.bundleID.lowercased()
+        let file = (app.path as NSString).lastPathComponent.lowercased()
+        let name = Self.normalize(app.name)
+        guard let old = app.version.flatMap({ AppVersion($0) }) else { return nil }
+        for entry in (index[id] ?? []).map({ entries[$0] }) {
+            guard entry.zapNames.contains(id), !entry.uninstallIDs.contains(id), entry.names.contains(name),
+                  !entry.appNames.isEmpty, !entry.appNames.contains(file),
+                  entry.appNames.isDisjoint(with: installedFiles),
+                  let latest = entry.version.split(separator: ",").first.map(String.init),
+                  let new = AppVersion(latest), new.components[0] > old.components[0] else { continue }
+            var result = Finding(source: .caskCatalog, confidence: .medium, latest: latest,
+                                 note: "Eigenständige neue App. Die installierte bleibt daneben bestehen.", link: entry.homepage)
+            result.isSuccessor = true
+            return result
+        }
+        return nil
+    }
+
     func check(_ app: InstalledApp) -> Finding? {
         guard let (entry, confidence) = match(app),
               let newer = VersionCheck.caskIsNewer(cask: entry.version, version: app.version, build: app.build) else { return nil }

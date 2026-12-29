@@ -28,7 +28,7 @@ struct MainView: View {
                         .padding(8).background(.yellow.opacity(0.2))
                 }
                 if filter == .possible, !reports.isEmpty {
-                    Text("Für diese Apps meldet nur der Homebrew-Katalog eine neuere Version. Bitte in der App selbst nach Updates suchen: Manche Hersteller verteilen neue Versionen erst nach und nach. Diese Apps zählen nicht in der Menüleiste.")
+                    Text("Für diese Apps meldet nur der Homebrew-Katalog eine neuere Version. Bitte in der App selbst nach Updates suchen: Manche Hersteller verteilen neue Versionen erst nach und nach. Steht dort „Nachfolger“, gibt es eine eigenständige neue App. Ihre Webseite öffnet das Kontextmenü. Diese Apps zählen nicht in der Menüleiste.")
                         .font(.callout).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                 }
@@ -96,7 +96,7 @@ struct AppRow: View {
                     versionLine.font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if let finding = report.decisive { SourceBadge(finding: finding) }
+                if let finding = report.headline { SourceBadge(finding: finding) }
                 Button(report.decisive?.source == .appStore ? "App Store" : "Öffnen") { model.open(report) }
                     .help(report.decisive?.source == .appStore ? "Im App Store zeigen" : "App starten und dort aktualisieren")
             }
@@ -118,6 +118,8 @@ struct AppRow: View {
         let installed = report.app.version ?? "unbekannt"
         switch report.status {
         case .update: return Text("\(installed) → \(report.decisive?.latest ?? "neuer")")
+        case .possible where report.headline?.isSuccessor == true:
+            return Text("\(installed), Nachfolger \(report.headline?.latest ?? "") als eigene App verfügbar")
         case .possible: return Text("\(installed), im Homebrew-Katalog steht \(report.decisive?.latest ?? "eine neuere")")
         case .current: return Text(installed)
         case .system: return Text("\(installed), wird mit macOS aktualisiert")

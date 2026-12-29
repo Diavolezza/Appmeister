@@ -102,7 +102,7 @@ final class AppModel {
     // MARK: Auswertung
 
     func isIgnored(_ report: AppReport) -> Bool {
-        [.update, .possible].contains(report.status) && ignored[report.id] == report.decisive?.latest
+        [.update, .possible].contains(report.status) && ignored[report.id] == report.headline?.latest
     }
 
     func reports(_ filter: Filter) -> [AppReport] {
@@ -124,7 +124,7 @@ final class AppModel {
     func count(_ filter: Filter) -> Int { filter == .updates ? updateCount : reports(filter).count }
 
     func toggleIgnore(_ report: AppReport) {
-        ignored[report.id] = isIgnored(report) ? nil : report.decisive?.latest
+        ignored[report.id] = isIgnored(report) ? nil : report.headline?.latest
     }
 
     // MARK: Aktionen

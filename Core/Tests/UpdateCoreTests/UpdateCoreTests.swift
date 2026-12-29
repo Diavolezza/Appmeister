@@ -110,3 +110,13 @@ private let casks = """
     let plist = "<string>SilentKnight2</string>\n<key>Version</key>\n<string>2.14</string> <string>SilentKnight3</string>\n<key>Version</key>\n<string>3.02</string>"
     #expect(try silentKnight.version(in: plist) == "2.14")
 }
+
+@Test func successorIsHintNotUpdate() throws {
+    let catalog = try CaskCatalog(json: Data(casks.utf8))
+    let old = app("2.14", name: "SilentKnight", id: "co.eclecticlight.SilentKnight")
+    let hint = try #require(catalog.successor(of: old, installedFiles: ["silentknight.app"]))
+    let current = Finding(source: .vendor, confidence: .high, latest: "2.14")
+    let report = AppReport(app: old, findings: [current, hint])
+    #expect(report.status == .possible && report.headline?.latest == "3.02")
+    #expect(catalog.successor(of: old, installedFiles: ["silentknight.app", "silentknight3.app"]) == nil)
+}

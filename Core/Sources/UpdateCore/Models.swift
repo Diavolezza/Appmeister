@@ -59,6 +59,8 @@ public struct Finding: Codable, Sendable, Hashable {
     public var note: String?
     public var error: String?
     public var link: String?
+    /// Der Hersteller hat eine eigenständige neue App veröffentlicht, die alte bleibt daneben bestehen.
+    public var isSuccessor: Bool?
 
     public init(source: UpdateSource, confidence: Confidence, latest: String? = nil, isNewer: Bool = false,
                 note: String? = nil, error: String? = nil, link: String? = nil) {
@@ -86,17 +88,27 @@ public struct AppReport: Codable, Sendable, Identifiable, Hashable {
     /// Die verlässlichste Quelle, die geantwortet hat. Die Reihenfolge steht in `UpdateSource`.
     public var decisive: Finding? {
         for source in UpdateSource.allCases {
-            if let hit = findings.first(where: { $0.source == source && $0.error == nil }) { return hit }
+            if let hit = findings.first(where: { $0.source == source && $0.error == nil && $0.isSuccessor != true }) { return hit }
         }
         return nil
+    }
+
+    /// Hinweis auf eine neue eigenständige App desselben Herstellers
+    public var successor: Finding? { findings.first { $0.isSuccessor == true } }
+
+    /// Die Angabe, die in der Liste steht
+    public var headline: Finding? {
+        guard let decisive else { return successor }
+        return decisive.isNewer ? decisive : successor ?? decisive
     }
 
     public var status: AppStatus {
         if app.isSystem { return .system }
         if let decisive { 
-            guard decisive.isNewer else { return .current }
+            guard decisive.isNewer else { return successor == nil ? .current : .possible }
             return decisive.source == .caskCatalog ? .possible : .update
         }
+        if successor != nil { return .possible }
         return findings.isEmpty ? .uncheckable : .failed
     }
 }

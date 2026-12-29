@@ -31,20 +31,22 @@ public struct Scanner: Sendable {
     private func check(_ apps: [InstalledApp], catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>,
                        progress: @escaping @Sendable (Double) async -> Void) async -> [AppReport] {
         let installedIDs = Set(apps.map(\.bundleID))
+        let installedFiles = Set(apps.map { ($0.path as NSString).lastPathComponent.lowercased() })
         return await withTaskGroup(of: AppReport.self) { group in
             var queue = apps.makeIterator()
-            for _ in 0..<8 { if let app = queue.next() { group.addTask { await check(app, installedIDs: installedIDs, catalog: catalog, brew: brew) } } }
+            for _ in 0..<8 { if let app = queue.next() { group.addTask { await check(app, installedIDs: installedIDs, installedFiles: installedFiles, catalog: catalog, brew: brew) } } }
             var reports: [AppReport] = []
             while let report = await group.next() {
                 reports.append(report)
                 await progress(0.3 + 0.7 * Double(reports.count) / Double(apps.count))
-                if let app = queue.next() { group.addTask { await check(app, installedIDs: installedIDs, catalog: catalog, brew: brew) } }
+                if let app = queue.next() { group.addTask { await check(app, installedIDs: installedIDs, installedFiles: installedFiles, catalog: catalog, brew: brew) } }
             }
             return reports.sorted { $0.app.name.localizedStandardCompare($1.app.name) == .orderedAscending }
         }
     }
 
-    private func check(_ app: InstalledApp, installedIDs: Set<String>, catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>) async -> AppReport {
+    private func check(_ app: InstalledApp, installedIDs: Set<String>, installedFiles: Set<String>,
+                       catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>) async -> AppReport {
         guard !app.isSystem else { return AppReport(app: app, findings: []) }
         var findings: [Finding] = []
         let fromStore = app.hasStoreReceipt || app.iosItemID != nil
@@ -60,6 +62,7 @@ public struct Scanner: Sendable {
         if app.iosItemID == nil {
             if let catalog {
                 if let hit = catalog.check(app) { findings.append(hit) }
+                if let hit = catalog.successor(of: app, installedFiles: installedFiles) { findings.append(hit) }
             } else if findings.isEmpty {
                 findings.append(Finding(source: .caskCatalog, confidence: .low, error: "Cask-Katalog nicht erreichbar"))
             }

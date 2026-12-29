@@ -18,6 +18,10 @@ struct VendorSource {
             url: "https://raw.githubusercontent.com/hoakleyelc/updates/master/eclecticapps.plist",
             pattern: #"<string>SilentKnight2</string>\s*<key>Version</key>\s*<string>([0-9.]+)<"#,
             link: "https://eclecticlight.co/lockrattler-systhist/"),
+        "co.eclecticlight.SilentKnight3": VendorSource(
+            url: "https://raw.githubusercontent.com/hoakleyelc/updates/master/eclecticapps.plist",
+            pattern: #"<string>SilentKnight3</string>\s*<key>Version</key>\s*<string>([0-9.]+)<"#,
+            link: "https://eclecticlight.co/lockrattler-systhist/"),
         "org.python.IDLE": VendorSource(
             url: "https://endoflife.date/api/python/{major.minor}.json",
             pattern: #""latest":\s*"([0-9.]+)""#,
