@@ -93,10 +93,13 @@ struct AppRow: View {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: report.app.path)).resizable().frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(report.app.name).fontWeight(.medium)
-                    versionLine.font(.callout).foregroundStyle(.secondary)
+                    HStack(spacing: 14) {
+                        versionLine.foregroundStyle(.secondary)
+                        if let finding = report.headline, !model.isExcluded(report) { SourceLabel(finding: finding) }
+                    }
+                    .font(.callout)
                 }
-                Spacer()
-                if let finding = report.headline, !model.isExcluded(report) { SourceBadge(finding: finding) }
+                Spacer(minLength: 24)
                 if report.status == .possible, !model.isIgnored(report), !model.isExcluded(report) {
                     Button("Version überspringen") { model.toggleIgnore(report) }
                         .help("Ausblenden, bis eine andere Version gemeldet wird")
@@ -145,13 +148,12 @@ struct AppRow: View {
     }
 }
 
-struct SourceBadge: View {
+/// Schlichter Text ohne Hintergrund, damit die Angabe nicht wie ein Button aussieht
+struct SourceLabel: View {
     let finding: Finding
     var body: some View {
-        Text(finding.source.label + (finding.confidence == .high ? "" : ", " + finding.confidence.label))
-            .font(.caption)
-            .padding(.horizontal, 7).padding(.vertical, 3)
-            .background((finding.confidence == .high ? Color.green : .orange).opacity(0.18), in: .capsule)
+        Text("Quelle: " + finding.source.label + (finding.confidence == .high ? "" : ", " + finding.confidence.label))
+            .foregroundStyle(.secondary).lineLimit(1)
     }
 }
 
