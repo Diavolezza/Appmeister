@@ -28,6 +28,11 @@ struct MainView: View {
             .navigationSplitViewColumnWidth(min: 170, ideal: 190)
         } detail: {
             VStack(spacing: 0) {
+                if let failure = model.lastFailure {
+                    Label("Der Scan um \(failure.formatted(date: .omitted, time: .shortened)) Uhr ist fehlgeschlagen, vermutlich ohne Internet. Angezeigt wird das vorige Ergebnis.", systemImage: "wifi.exclamationmark")
+                        .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(8).background(.yellow.opacity(0.2))
+                }
                 ForEach(model.result?.warnings ?? [], id: \.self) { warning in
                     Label(warning, systemImage: "exclamationmark.triangle")
                         .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
@@ -85,7 +90,7 @@ struct MainView: View {
                 if !possible.isEmpty {
                     Section {
                         ForEach(possible) { AppRow(report: $0) }
-                        Text("Bitte in der App selbst nach Updates suchen. Bietet sie nichts an, hilft „Version überspringen“. Diese Apps zählen nicht in der Menüleiste.")
+                        Text("Bitte in der App selbst nach Updates suchen. Bietet sie nichts an, hilft „Version überspringen“. Diese Apps zählen erst nach sieben Tagen als Update.")
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     } header: {
                         Text("Möglicherweise neuer")
@@ -183,6 +188,7 @@ struct AppRow: View {
         case .update: return Text("\(installed) → \(report.decisive?.latest ?? "neuer")")
         case .possible where report.headline?.isSuccessor == true:
             return Text("\(installed), Nachfolger \(report.headline?.latest ?? "") als eigene App verfügbar")
+        case .possible where model.isUpdate(report): return Text("\(installed) → \(report.decisive?.latest ?? "neuer")")
         case .possible: return Text("\(installed), gemeldet: \(report.decisive?.latest ?? "neuere Version")")
         case .current: return Text(installed)
         case .system: return Text("\(installed), wird mit macOS aktualisiert")

@@ -27,11 +27,11 @@ struct HelpView: View {
         Topic(title: "Scannen", symbol: "arrow.clockwise", lines: [
             "**Von Hand:** Knopf rechts oben oder ⌘R.",
             "**Automatisch:** einmal am Tag ab der Uhrzeit in den Einstellungen (⌘,). Dafür muss die App laufen, das Fenster darf geschlossen sein.",
-            "In der Menüleiste steht die Zahl der Updates. Nach dem täglichen Scan kommt eine Mitteilung, wenn es Updates gibt.",
+            "In der Menüleiste steht die Zahl der Updates. Nach dem täglichen Scan kommt eine Mitteilung, wenn neue Updates dazugekommen sind. Ohne Internet wird der Scan später wiederholt.",
         ]),
         Topic(title: "Listen", symbol: "sidebar.left", lines: [
             "**Updates:** Apps und Homebrew-Pakete mit einer neueren Version.",
-            "**Möglicherweise neuer:** Abschnitt unter den Updates. Hier meldet nur der Homebrew-Katalog eine neuere Version, oder es gibt eine Nachfolge-App. Bitte in der App selbst nachsehen.",
+            "**Möglicherweise neuer:** Abschnitt unter den Updates. Hier meldet nur der Homebrew-Katalog eine neuere Version, oder es gibt eine Nachfolge-App. Bitte in der App selbst nachsehen. Ist die App nach sieben Tagen noch nicht aktuell, zählt sie als Update.",
             "**Homebrew:** alle installierten Casks und Formeln. Bei veralteten Paketen kopiert der Knopf rechts den Befehl für das Terminal.",
             "**Nicht prüfbar:** Apps ohne bekannte Update-Quelle oder mit fehlgeschlagener Abfrage. Der Eintrag erscheint nur bei Bedarf.",
             "**Ausgenommen:** übersprungene Versionen und nicht geprüfte Apps.",

@@ -105,6 +105,9 @@ public struct AppReport: Codable, Sendable, Identifiable, Hashable {
         return decisive.isNewer ? decisive : successor ?? decisive
     }
 
+    /// Nur der Katalog meldet eine neuere Version. Hinweise auf Nachfolge-Apps gehören nicht dazu.
+    public var isCatalogOnly: Bool { status == .possible && decisive?.isNewer == true }
+
     public var status: AppStatus {
         if app.isSystem { return .system }
         if let decisive { 
@@ -134,4 +137,11 @@ public struct ScanResult: Codable, Sendable {
     /// Alle installierten Formeln und Casks. Fehlt in Ergebnissen älterer Programmversionen und nach einem Fehler.
     public var brewInstalled: [BrewItem]?
     public var warnings: [String]
+    /// Der Katalog oder die meisten Quellen waren nicht erreichbar, meist wegen fehlender Verbindung.
+    public var isIncomplete: Bool?
+
+    static func isIncomplete(_ apps: [AppReport], catalogLoaded: Bool) -> Bool {
+        let checked = apps.filter { !$0.findings.isEmpty }
+        return !catalogLoaded || checked.filter { $0.status == .failed }.count * 2 > checked.count
+    }
 }

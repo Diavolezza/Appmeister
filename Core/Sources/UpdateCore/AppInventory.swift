@@ -6,6 +6,7 @@ public enum AppInventory {
         "com.adobe.distiller", "com.adobe.CCXProcess", "com.adobe.accmac",
         "com.adobe.cc.Adobe-Creative-Cloud-Diagnostics", "com.logi.pluginservice",
         "com.anthropic.claude-code-url-handler", "org.python.PythonLauncher",
+        "de.wanner-it.osxappupdater",   // diese App selbst
     ]
 
     public static func scan(roots: [String] = ["/Applications", NSHomeDirectory() + "/Applications"],

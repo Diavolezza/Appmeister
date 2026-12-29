@@ -191,3 +191,31 @@ private let casks = """
     #expect(merged.count == 3)
     #expect(merged.filter(\.isOutdated).map(\.latest) == ["3.9.1"])
 }
+
+@Test func overdueAfterSevenDays() {
+    let newer = Finding(source: .caskCatalog, confidence: .medium, latest: "2", isNewer: true)
+    let start = Date(timeIntervalSince1970: 0), day: TimeInterval = 86400
+    let old = AppReport(app: app("1"), findings: [newer])
+    var pending = Pending.update([:], apps: [old], date: start)
+    pending = Pending.update(pending, apps: [old], date: start + 3 * day)
+    // Ein Fehler zwischendurch setzt die Frist nicht zurück.
+    pending = Pending.update(pending, apps: [AppReport(app: app("1"), findings: [Finding(source: .sparkle, confidence: .low, error: "x")])], date: start + 4 * day)
+    #expect(!Pending.isOverdue(old, in: pending, date: start + 6 * day))
+    #expect(Pending.isOverdue(old, in: pending, date: start + 7 * day))
+    // Nach einem Update beginnt die Frist neu.
+    let updated = AppReport(app: app("1.5"), findings: [newer])
+    #expect(!Pending.isOverdue(updated, in: pending, date: start + 7 * day))
+    #expect(Pending.update(pending, apps: [updated], date: start + 7 * day).values.first?.since == start + 7 * day)
+    // Hinweise auf Nachfolge-Apps zählen nie als Update.
+    var successor = newer
+    successor.isSuccessor = true
+    #expect(Pending.update([:], apps: [AppReport(app: app("1"), findings: [successor])], date: start).isEmpty)
+}
+
+@Test func incompleteScan() {
+    let good = AppReport(app: app("1"), findings: [Finding(source: .sparkle, confidence: .high, latest: "1")])
+    let bad = AppReport(app: app("1"), findings: [Finding(source: .sparkle, confidence: .low, error: "x")])
+    #expect(ScanResult.isIncomplete([good, bad, bad], catalogLoaded: true))
+    #expect(ScanResult.isIncomplete([good, good], catalogLoaded: false))
+    #expect(!ScanResult.isIncomplete([good, good, bad], catalogLoaded: true))
+}

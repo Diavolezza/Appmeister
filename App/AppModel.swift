@@ -41,6 +41,9 @@ final class AppModel {
     private(set) var ignored: [String: String] { didSet { defaults.set(ignored, forKey: "ignored") } }
     /// Pfad der App -> installierte Version, für die nicht geprüft wird
     private(set) var excluded: [String: String] { didSet { defaults.set(excluded, forKey: "excluded") } }
+    private(set) var pending: [String: Pending] { didSet { defaults.set(try? JSONEncoder().encode(pending), forKey: "pending") } }
+    /// Der letzte Scan ist gescheitert. Angezeigt wird weiterhin das vorige Ergebnis.
+    private(set) var lastFailure: Date?
     private(set) var loginItemError: String?
 
     @ObservationIgnored private let defaults = UserDefaults.standard
@@ -52,6 +55,7 @@ final class AppModel {
         scanHour = defaults.integer(forKey: "scanHour")
         ignored = defaults.dictionary(forKey: "ignored") as? [String: String] ?? [:]
         excluded = defaults.dictionary(forKey: "excluded") as? [String: String] ?? [:]
+        pending = defaults.data(forKey: "pending").flatMap { try? JSONDecoder().decode([String: Pending].self, from: $0) } ?? [:]
         if let data = try? Data(contentsOf: Self.storage) { result = try? JSONDecoder().decode(ScanResult.self, from: data) }
 
         // Ein Timer auf die volle Uhrzeit liefe im Ruhezustand nicht. Deshalb wird regelmäßig und nach dem Aufwachen geprüft.
@@ -76,8 +80,11 @@ final class AppModel {
         guard dailyScan, !isScanning else { return }
         let calendar = Calendar.current
         guard let due = calendar.date(bySettingHour: scanHour, minute: 0, second: 0, of: .now), due <= .now else { return }
-        // Auch ein Scan von Hand nach der eingestellten Uhrzeit zählt für heute.
-        if let last = result?.date, last >= due { return }
+        if let lastFailure {
+            guard Date.now.timeIntervalSince(lastFailure) >= 1800 else { return }
+        } else if let last = result?.date, last >= due {
+            return   // Auch ein Scan von Hand nach der eingestellten Uhrzeit zählt für heute.
+        }
         run(daily: true)
     }
 
@@ -87,10 +94,17 @@ final class AppModel {
         progress = 0
         Task {
             let new = await Scanner(excluded: excluded).scan { value in await MainActor.run { self.progress = value } }
-            result = new
             isScanning = false
+            if new.isIncomplete == true {
+                lastFailure = .now
+                if result == nil { result = new }
+                return
+            }
+            lastFailure = nil
+            pending = Pending.update(pending, apps: new.apps, date: new.date)
+            result = new
             save(new)
-            if daily { await notify() }
+            await notify(show: daily)
         }
     }
 
@@ -109,11 +123,16 @@ final class AppModel {
         [.update, .possible].contains(report.status) && ignored[report.id] == report.headline?.latest
     }
 
+    /// Bleibt eine App sieben Tage hinter dem Homebrew-Katalog zurück, zählt sie ebenfalls als Update.
+    func isUpdate(_ report: AppReport) -> Bool {
+        report.status == .update || Pending.isOverdue(report, in: pending, date: result?.date ?? .now)
+    }
+
     func reports(_ filter: Filter) -> [AppReport] {
         (result?.apps ?? []).filter { report in
             if isExcluded(report) { return filter == .ignored || filter == .all }
             return switch filter {
-            case .updates: report.status == .update && !isIgnored(report)
+            case .updates: isUpdate(report) && !isIgnored(report)
             case .current: report.status == .current || report.status == .system
             case .homebrew: false
             case .uncheckable: report.status == .uncheckable || report.status == .failed
@@ -125,7 +144,7 @@ final class AppModel {
 
     /// Nur der Homebrew-Katalog meldet eine neuere Version, oder es gibt eine Nachfolge-App. Zählt nicht als Update.
     var possible: [AppReport] {
-        (result?.apps ?? []).filter { $0.status == .possible && !isIgnored($0) && !isExcluded($0) }
+        (result?.apps ?? []).filter { $0.status == .possible && !isUpdate($0) && !isIgnored($0) && !isExcluded($0) }
     }
 
     /// „Nicht prüfbar“ und „Homebrew“ erscheinen nur, wenn es dort Einträge gibt.
@@ -192,12 +211,17 @@ final class AppModel {
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
     }
 
-    private func notify() async {
-        guard updateCount > 0 else { return }
+    /// Meldet nur, was seit dem letzten Scan dazugekommen ist. Nach einem Scan von Hand gilt alles als gesehen.
+    private func notify(show: Bool) async {
+        let current = reports(.updates).map { (key: "\($0.id)|\($0.headline?.latest ?? "")", name: $0.app.name) }
+            + brewItems.filter { !$0.pinned }.map { (key: "\($0.id)|\($0.latest)", name: $0.name) }
+        let seen = Set(defaults.stringArray(forKey: "notified") ?? [])
+        defaults.set(current.map(\.key), forKey: "notified")
+        let names = current.filter { !seen.contains($0.key) }.map(\.name)
+        guard show, !names.isEmpty else { return }
         await requestNotifications()
         let content = UNMutableNotificationContent()
-        content.title = updateCount == 1 ? "1 Update gefunden" : "\(updateCount) Updates gefunden"
-        let names = reports(.updates).map(\.app.name) + brewItems.filter { !$0.pinned }.map(\.name)
+        content.title = names.count == 1 ? "1 neues Update gefunden" : "\(names.count) neue Updates gefunden"
         content.body = names.prefix(5).joined(separator: ", ") + (names.count > 5 ? " und \(names.count - 5) weitere" : "")
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "daily", content: content, trigger: nil))
     }

@@ -36,7 +36,8 @@ public struct Scanner: Sendable {
         if let installed = try? installedResult.get(), let outdated = try? brewResult.get() {
             packages = Homebrew.merge(installed, outdated: outdated)
         }
-        return ScanResult(date: .now, apps: reports, brew: rest, brewInstalled: packages, warnings: warnings)
+        return ScanResult(date: .now, apps: reports, brew: rest, brewInstalled: packages, warnings: warnings,
+                          isIncomplete: ScanResult.isIncomplete(reports, catalogLoaded: catalog != nil))
     }
 
     private func check(_ apps: [InstalledApp], catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>,

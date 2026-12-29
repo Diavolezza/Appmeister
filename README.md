@@ -5,7 +5,7 @@ Native macOS-App, die für alle Apps im Programme-Ordner anzeigt, ob es ein Upda
 ## Funktionen
 
 - Scan von Hand oder einmal am Tag ab einer einstellbaren Uhrzeit
-- Symbol in der Menüleiste mit der Zahl der Updates, Mitteilung nach dem täglichen Scan
+- Symbol in der Menüleiste mit der Zahl der Updates, Mitteilung über neue Updates nach dem täglichen Scan
 - Zu jedem Treffer stehen die Quelle und die Verlässlichkeit (sicher, wahrscheinlich, unsicher)
 - Weichen die Quellen voneinander ab, zeigt ein Klick auf den Pfeil links alle Angaben
 - Apps ohne Update-Quelle erscheinen unter „Nicht prüfbar“. Der Eintrag fehlt, solange es keine solchen Apps gibt
@@ -29,11 +29,12 @@ Antworten mehrere Quellen, gilt die oberste.
 
 ## Grenzen
 
-- Meldet nur der Homebrew-Katalog eine neuere Version, steht die App bei den Updates im Abschnitt „Möglicherweise neuer“ und zählt nicht als Update. Manche Hersteller verteilen neue Versionen erst nach und nach. „Version überspringen“ blendet eine App dort aus, bis eine andere Version gemeldet wird. Dort stehen auch Hinweise auf eigenständige Nachfolger wie SilentKnight 3.
+- Meldet nur der Homebrew-Katalog eine neuere Version, steht die App bei den Updates im Abschnitt „Möglicherweise neuer“ und zählt nicht als Update. Ist sie nach sieben Tagen noch nicht aktuell, zählt sie mit. Manche Hersteller verteilen neue Versionen erst nach und nach. „Version überspringen“ blendet eine App dort aus, bis eine andere Version gemeldet wird. Dort stehen auch Hinweise auf eigenständige Nachfolger wie SilentKnight 3.
 - Der Homebrew-Katalog ist manchmal älter als die installierte Version. Die App meldet dann kein Update und schreibt einen Hinweis dazu.
 - Für Keynote, Numbers und Pages bis Version 14 zeigt die App die neuen Store-Apps an, weil die alten nicht mehr im Store stehen. Ist die neue App schon installiert, gilt die alte nicht mehr als Update.
 - Safari wird mit macOS aktualisiert und nicht geprüft.
 - Der tägliche Scan braucht die laufende App. In den Einstellungen gibt es dafür „Beim Anmelden starten“.
+- Ohne Internet bleibt das vorige Ergebnis stehen. Der tägliche Scan wird dann alle 30 Minuten wiederholt.
 - `brew outdated` frischt bei Bedarf den Paketindex von Homebrew auf. Pakete werden nicht verändert.
 - Bei Webex, Discord und Creative Cloud steht im Programme-Ordner nach einem Update oft noch die alte Versionsnummer. Die App ermittelt deshalb die laufende Version.
 
@@ -44,6 +45,12 @@ Voraussetzungen: macOS 15 oder neuer, Xcode mit Swift 6 und [XcodeGen](https://g
 ```bash
 xcodegen generate
 xcodebuild -project OSXAppUpdater.xcodeproj -scheme OSXAppUpdater -configuration Release -derivedDataPath build build
+```
+
+Bauen, nach „Programme“ kopieren und starten:
+
+```bash
+tools/install.sh
 ```
 
 Die Erkennung liegt im Swift-Paket `Core` und läuft auch ohne Oberfläche:

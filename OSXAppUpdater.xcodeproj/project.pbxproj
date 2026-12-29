@@ -171,7 +171,7 @@
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_LANGUAGE = de;
 				DEVELOPMENT_TEAM = H2TPCP2Q8W;
 				ENABLE_APP_SANDBOX = NO;
@@ -184,7 +184,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "de.wanner-it.osxappupdater";
 				SDKROOT = macosx;
 				SWIFT_VERSION = 6.0;
@@ -198,7 +198,7 @@
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_LANGUAGE = de;
 				DEVELOPMENT_TEAM = H2TPCP2Q8W;
 				ENABLE_APP_SANDBOX = NO;
@@ -211,7 +211,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "de.wanner-it.osxappupdater";
 				SDKROOT = macosx;
 				SWIFT_VERSION = 6.0;
