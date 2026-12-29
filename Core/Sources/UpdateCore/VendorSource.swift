@@ -28,6 +28,10 @@ struct VendorSource {
             confidence: .medium,
             note: "Stand im langsamen Kanal von Webex",
             link: "https://help.webex.com/en-us/article/mqkve8"),
+        "com.adobe.acc.AdobeCreativeCloud": VendorSource(
+            url: "https://ffc-static-cdn.oobesaas.adobe.com/features/v3/macarm64/ccdConfig.xml",
+            pattern: #"ccd\.fw\.update\.greenline\.latest[^{]{0,80}\{\s*"version":\s*"([0-9.]+)"#,
+            link: "https://helpx.adobe.com/creative-cloud/release-note/cc-release-notes.html"),
         "org.python.IDLE": VendorSource(
             url: "https://endoflife.date/api/python/{major.minor}.json",
             pattern: #""latest":\s*"([0-9.]+)""#,

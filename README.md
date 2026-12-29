@@ -35,6 +35,7 @@ Antworten mehrere Quellen, gilt die oberste.
 - Safari wird mit macOS aktualisiert und nicht geprüft.
 - Der tägliche Scan braucht die laufende App. In den Einstellungen gibt es dafür „Beim Anmelden starten“.
 - `brew outdated` frischt bei Bedarf den Paketindex von Homebrew auf. Pakete werden nicht verändert.
+- Bei Webex und Creative Cloud steht im Programme-Ordner eine veraltete Versionsnummer. Die App liest die laufende Version aus eigenen Dateien der beiden Programme.
 
 ## Bauen
 

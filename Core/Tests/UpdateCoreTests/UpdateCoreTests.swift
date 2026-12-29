@@ -134,10 +134,10 @@ private let casks = """
     try "46.10.0.36157\n".write(to: file, atomically: true, encoding: .utf8)
     defer { try? FileManager.default.removeItem(at: file) }
     var webex = app("46.6.0.35178", "35178")
-    AppInventory.useWebexUpgrade(&webex, versionFile: file.path)
+    AppInventory.use(AppInventory.webexVersion(file: file.path), in: &webex)
     #expect(webex.version == "46.10.0.36157")
     var newer = app("46.12.0.36362", "36362")
-    AppInventory.useWebexUpgrade(&newer, versionFile: file.path)
+    AppInventory.use(AppInventory.webexVersion(file: file.path), in: &newer)
     #expect(newer.version == "46.12.0.36362")
 }
 
@@ -145,4 +145,11 @@ private let casks = """
     let source = try #require(VendorSource.known["Cisco-Systems.Spark"])
     let html = "<h3>Dez</h3><p>today's releases</p><p>Mac—46.12.0.36362</p><h3>Nov</h3><p>VDI to the Slow Channel</p><p>VDI—46.10.0.36183</p><h3>Nov</h3><p>x</p><p>Mac—46.11.0.36194</p><h3>Okt</h3><p>46.10 Slow Channel</p><p>Mac—46.10.0.36157</p>"
     #expect(try source.version(in: html) == "46.10.0.36157")
+}
+
+@Test func adobeConfig() throws {
+    let source = try #require(VendorSource.known["com.adobe.acc.AdobeCreativeCloud"])
+    let xml = #"<feature-entry id="ccd.fw.update.greenline.5.2" state="ENABLED"><data>{ "version": "9.2.1.441" }</data></feature-entry><feature-entry id="ccd.fw.update.greenline.latest" state="ENABLED"><data>{ "version": "6.11.1.1.9", "rules": {} }</data></feature-entry>"#
+    #expect(try source.version(in: xml) == "6.11.1.1.9")
+    #expect(AdobeVersion.creativeCloud(database: "/gibt/es/nicht.db") == nil)
 }

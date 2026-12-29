@@ -47,7 +47,11 @@ public enum AppInventory {
                                version: info["CFBundleShortVersionString"] as? String,
                                build: info["CFBundleVersion"] as? String)
         let fm = FileManager.default
-        if bundleID == "Cisco-Systems.Spark" { useWebexUpgrade(&app) }
+        switch bundleID {
+        case "Cisco-Systems.Spark": use(webexVersion(), in: &app)
+        case "com.adobe.acc.AdobeCreativeCloud": use(AdobeVersion.creativeCloud(), in: &app)
+        default: break
+        }
         app.hasStoreReceipt = fm.fileExists(atPath: path + "/Contents/_MASReceipt/receipt")
         app.isSystem = bundleID == "com.apple.Safari"
         // Manche Apps setzen die Adresse erst zur Laufzeit. Sie steht dann in den Einstellungen der App.
@@ -60,12 +64,15 @@ public enum AppInventory {
     }
 
     /// Webex lädt Updates in den Benutzerordner und startet sie von dort. Im Programme-Ordner bleibt die alte Version liegen.
-    static func useWebexUpgrade(_ app: inout InstalledApp,
-                                versionFile: String = NSHomeDirectory() + "/Library/Application Support/Cisco Spark/version.txt") {
-        guard let text = try? String(contentsOfFile: versionFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines),
-              let running = AppVersion(text), let old = app.version.flatMap({ AppVersion($0) }), running > old else { return }
-        app.version = text
-        app.build = text
+    static func webexVersion(file: String = NSHomeDirectory() + "/Library/Application Support/Cisco Spark/version.txt") -> String? {
+        try? String(contentsOfFile: file, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Übernimmt die tatsächlich laufende Version, wenn sie neuer ist als die im Info.plist.
+    static func use(_ running: String?, in app: inout InstalledApp) {
+        guard let running, let new = AppVersion(running), let old = app.version.flatMap({ AppVersion($0) }), new > old else { return }
+        app.version = running
+        app.build = running
     }
 
     /// iPhone- und iPad-Apps liegen in einem Ordner "Wrapper" und haben kein eigenes Info.plist.
