@@ -1,4 +1,4 @@
-name: OSXAppUpdater
+name: Appmeister
 options:
   developmentLanguage: en
   bundleIdPrefix: de.wanner-it
@@ -8,7 +8,7 @@ packages:
   UpdateCore:
     path: Core
 targets:
-  OSXAppUpdater:
+  Appmeister:
     type: application
     platform: macOS
     sources: [App]
@@ -17,9 +17,9 @@ targets:
         product: UpdateCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: de.wanner-it.osxappupdater
-        MARKETING_VERSION: "0.2.0"
-        CURRENT_PROJECT_VERSION: "2"
+        PRODUCT_BUNDLE_IDENTIFIER: de.wanner-it.osxappupdater # früherer Name der App, bleibt wegen der gespeicherten Einstellungen
+        MARKETING_VERSION: "0.3.0"
+        CURRENT_PROJECT_VERSION: "3"
         SWIFT_VERSION: "6.0"
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_APP_SANDBOX: NO
@@ -29,13 +29,13 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         DEVELOPMENT_LANGUAGE: en
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: OSXAppUpdater
+        INFOPLIST_KEY_CFBundleDisplayName: Appmeister
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_NSHumanReadableCopyright: "© 2026 Gerhard Wanner"
 schemes:
-  OSXAppUpdater:
+  Appmeister:
     build:
       targets:
-        OSXAppUpdater: all
+        Appmeister: all
     run:
       config: Debug

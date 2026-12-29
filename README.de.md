@@ -1,4 +1,4 @@
-# OSXAppUpdater
+# Appmeister
 
 [English](README.md)
 
@@ -6,14 +6,14 @@ Native macOS-App, die für alle Apps im Programme-Ordner anzeigt, ob es ein Upda
 
 ## Installation
 
-Unter [Releases](https://github.com/Diavolezza/OSXAppUpdater/releases/latest) die ZIP-Datei laden, entpacken und `OSXAppUpdater.app` in den Programme-Ordner ziehen. Die App ist mit einer Developer ID signiert und von Apple beglaubigt. Voraussetzung ist macOS 15 oder neuer.
+Unter [Releases](https://github.com/Diavolezza/Appmeister/releases/latest) die ZIP-Datei laden, entpacken und `Appmeister.app` in den Programme-Ordner ziehen. Die App ist mit einer Developer ID signiert und von Apple beglaubigt. Voraussetzung ist macOS 15 oder neuer.
 
 Oder mit Homebrew:
 
 ```bash
 brew tap diavolezza/tap
-brew trust --cask diavolezza/tap/osxappupdater
-brew install --cask osxappupdater
+brew trust --cask diavolezza/tap/appmeister
+brew install --cask appmeister
 ```
 
 Homebrew lädt Casks aus fremden Taps erst nach einer Freigabe, daher die Zeile mit `brew trust`.
@@ -61,7 +61,7 @@ Voraussetzungen: macOS 15 oder neuer, Xcode mit Swift 6 und [XcodeGen](https://g
 
 ```bash
 xcodegen generate
-xcodebuild -project OSXAppUpdater.xcodeproj -scheme OSXAppUpdater -configuration Release -derivedDataPath build build
+xcodebuild -project Appmeister.xcodeproj -scheme Appmeister -configuration Release -derivedDataPath build build
 ```
 
 Bauen, nach „Programme“ kopieren und starten:

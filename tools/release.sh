@@ -3,7 +3,7 @@
 # Angemeldet wird mit dem Konto, das in Xcode unter Settings > Accounts eingerichtet ist.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-name=OSXAppUpdater
+name=Appmeister
 out=build/release
 rm -rf "$out"; mkdir -p "$out"
 

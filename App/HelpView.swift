@@ -5,7 +5,7 @@ struct HelpButton: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button(t("OSXAppUpdater-Hilfe", "OSXAppUpdater Help")) {
+        Button(t("Appmeister-Hilfe", "Appmeister Help")) {
             openWindow(id: "help")
             NSApp.activate()
         }
@@ -22,8 +22,8 @@ struct HelpView: View {
 
     private let topics = [
         Topic(title: LocalText("Überblick", "Overview"), symbol: "arrow.down.app", lines: [
-            LocalText("OSXAppUpdater zeigt, für welche Apps im Programme-Ordner und für welche Homebrew-Pakete es Updates gibt. Installiert wird nichts.",
-                      "OSXAppUpdater shows which apps in the Applications folder and which Homebrew packages have updates. It installs nothing."),
+            LocalText("Appmeister zeigt, für welche Apps im Programme-Ordner und für welche Homebrew-Pakete es Updates gibt. Installiert wird nichts.",
+                      "Appmeister shows which apps in the Applications folder and which Homebrew packages have updates. It installs nothing."),
             LocalText("„Öffnen“ startet die App, das Update läuft dann dort. Bei Apps aus dem App Store öffnet der Knopf die Seite im Store.",
                       "“Open” launches the app, where you then run the update. For App Store apps, the button opens the store page."),
         ]),

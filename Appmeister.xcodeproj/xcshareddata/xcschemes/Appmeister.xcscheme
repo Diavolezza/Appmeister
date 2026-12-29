@@ -16,10 +16,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "2B42931B86FC9A2719869A2D"
-               BuildableName = "OSXAppUpdater.app"
-               BlueprintName = "OSXAppUpdater"
-               ReferencedContainer = "container:OSXAppUpdater.xcodeproj">
+               BlueprintIdentifier = "2C8E1A0DCB4DCAEF6C68D031"
+               BuildableName = "Appmeister.app"
+               BlueprintName = "Appmeister"
+               ReferencedContainer = "container:Appmeister.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,10 +33,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "2B42931B86FC9A2719869A2D"
-            BuildableName = "OSXAppUpdater.app"
-            BlueprintName = "OSXAppUpdater"
-            ReferencedContainer = "container:OSXAppUpdater.xcodeproj">
+            BlueprintIdentifier = "2C8E1A0DCB4DCAEF6C68D031"
+            BuildableName = "Appmeister.app"
+            BlueprintName = "Appmeister"
+            ReferencedContainer = "container:Appmeister.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -56,10 +56,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "2B42931B86FC9A2719869A2D"
-            BuildableName = "OSXAppUpdater.app"
-            BlueprintName = "OSXAppUpdater"
-            ReferencedContainer = "container:OSXAppUpdater.xcodeproj">
+            BlueprintIdentifier = "2C8E1A0DCB4DCAEF6C68D031"
+            BuildableName = "Appmeister.app"
+            BlueprintName = "Appmeister"
+            ReferencedContainer = "container:Appmeister.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -75,10 +75,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "2B42931B86FC9A2719869A2D"
-            BuildableName = "OSXAppUpdater.app"
-            BlueprintName = "OSXAppUpdater"
-            ReferencedContainer = "container:OSXAppUpdater.xcodeproj">
+            BlueprintIdentifier = "2C8E1A0DCB4DCAEF6C68D031"
+            BuildableName = "Appmeister.app"
+            BlueprintName = "Appmeister"
+            ReferencedContainer = "container:Appmeister.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

@@ -1,4 +1,4 @@
-# OSXAppUpdater
+# Appmeister
 
 [Deutsch](README.de.md)
 
@@ -6,14 +6,14 @@ Native macOS app that shows which of the apps in your Applications folder have u
 
 ## Installation
 
-Download the ZIP file from [Releases](https://github.com/Diavolezza/OSXAppUpdater/releases/latest), unpack it and drag `OSXAppUpdater.app` into the Applications folder. The app is signed with a Developer ID and notarized by Apple. It requires macOS 15 or later.
+Download the ZIP file from [Releases](https://github.com/Diavolezza/Appmeister/releases/latest), unpack it and drag `Appmeister.app` into the Applications folder. The app is signed with a Developer ID and notarized by Apple. It requires macOS 15 or later.
 
 Or with Homebrew:
 
 ```bash
 brew tap diavolezza/tap
-brew trust --cask diavolezza/tap/osxappupdater
-brew install --cask osxappupdater
+brew trust --cask diavolezza/tap/appmeister
+brew install --cask appmeister
 ```
 
 Homebrew loads casks from third-party taps only after you trust them, hence the `brew trust` line.

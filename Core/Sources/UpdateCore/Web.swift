@@ -15,7 +15,7 @@ enum Web {
     private static let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 25
-        config.httpAdditionalHeaders = ["User-Agent": "OSXAppUpdater/1.0"]
+        config.httpAdditionalHeaders = ["User-Agent": "Appmeister/1.0"]
         return URLSession(configuration: config)
     }()
 

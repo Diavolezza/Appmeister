@@ -109,7 +109,7 @@ final class AppModel {
     }
 
     private static var storage: URL {
-        URL.applicationSupportDirectory.appending(path: "OSXAppUpdater/letzter-scan.json")
+        URL.applicationSupportDirectory.appending(path: "Appmeister/letzter-scan.json")
     }
 
     private func save(_ result: ScanResult) {

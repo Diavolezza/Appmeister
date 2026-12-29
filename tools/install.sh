@@ -2,7 +2,7 @@
 # Baut die App und installiert sie unter /Applications.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-name=OSXAppUpdater
+name=Appmeister
 built="build/Build/Products/Release/$name.app"
 target="/Applications/$name.app"
 

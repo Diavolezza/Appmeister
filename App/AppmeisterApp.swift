@@ -1,11 +1,11 @@
 import SwiftUI
 
 @main
-struct OSXAppUpdaterApp: App {
+struct AppmeisterApp: App {
     @State private var model = AppModel()
 
     var body: some Scene {
-        Window("OSXAppUpdater", id: "main") {
+        Window("Appmeister", id: "main") {
             MainView()
                 .environment(model)
                 .frame(minWidth: 760, minHeight: 420)
@@ -22,7 +22,7 @@ struct OSXAppUpdaterApp: App {
             }
         }
 
-        Window(t("OSXAppUpdater-Hilfe", "OSXAppUpdater Help"), id: "help") { HelpView() }
+        Window(t("Appmeister-Hilfe", "Appmeister Help"), id: "help") { HelpView() }
             .defaultSize(width: 580, height: 800)
             .commandsRemoved()
             .defaultLaunchBehavior(.suppressed)
