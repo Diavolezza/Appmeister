@@ -66,6 +66,7 @@ private let casks = """
  {"token":"eclipse-java","name":["Eclipse"],"version":"4.42","artifacts":[{"uninstall":[{"quit":"epp.package.java"}]},{"app":["Eclipse.app",{"target":"Eclipse Java.app"}]}]},
  {"token":"eclipse-jee","name":["Eclipse"],"version":"4.42","artifacts":[{"uninstall":[{"quit":"epp.package.jee"}]},{"app":["Eclipse.app"]}]},
  {"token":"fremd","name":["Fremd"],"version":"2","artifacts":[{"uninstall":[{"quit":"com.other"}]},{"app":["Pencil.app"]}]},
+ {"token":"istat-menus","name":["iStats Menus"],"version":"7.50.3","artifacts":[{"app":["iStat Menus.app"]}]},
  {"token":"silentknight","name":["SilentKnight"],"version":"3.02","artifacts":[{"app":["sk302/SilentKnight3.app"]},{"zap":[{"trash":["~/x/co.eclecticlight.SilentKnight"]}]}]}]
 """
 
@@ -159,4 +160,10 @@ private let casks = """
     #expect(AppInventory.discordVersion(paths: ["/Applications/Discord.app", base + "phoenix-2.0.102170/Discord.app",
                                                 base + "app-0.0.99/Discord.app", base + "app-0.0.429/launcher/Discord.app"]) == "0.0.429")
     #expect(AppInventory.discordVersion(paths: ["/Applications/Discord.app"]) == nil)
+}
+
+@Test func iStatMenusIgnoresThirdDigit() throws {
+    let catalog = try CaskCatalog(json: Data(casks.utf8))
+    #expect(catalog.check(app("7.50", "2395", name: "iStat Menus", id: "com.bjango.istatmenus"))?.isNewer == false)
+    #expect(catalog.check(app("7.30", "2282", name: "iStat Menus", id: "com.bjango.istatmenus"))?.isNewer == true)
 }

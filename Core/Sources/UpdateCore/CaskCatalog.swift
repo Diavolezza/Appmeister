@@ -88,13 +88,17 @@ struct CaskCatalog: Sendable {
         return result
     }
 
+    /// Casks, deren Version mehr Stellen hat als die der App: "iStatMenus7.50.3.zip" enthält die App 7.50.
+    private static let versionDepth = ["istat-menus": 2]
+
     static func normalize(_ text: String) -> String {
         text.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
     private static func entry(_ raw: [String: Any]) -> CaskEntry? {
-        guard let token = raw["token"] as? String, let version = raw["version"] as? String, version != "latest",
+        guard let token = raw["token"] as? String, var version = raw["version"] as? String, version != "latest",
               raw["disabled"] as? Bool != true else { return nil }
+        if let depth = versionDepth[token] { version = version.split(separator: ".").prefix(depth).joined(separator: ".") }
         var entry = CaskEntry(token: token, version: version, homepage: raw["homepage"] as? String,
                               names: [normalize(token)], appNames: [], uninstallIDs: [], zapNames: [])
         for name in raw["name"] as? [String] ?? [] { entry.names.insert(normalize(name)) }
