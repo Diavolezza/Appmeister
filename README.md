@@ -28,7 +28,7 @@ Antworten mehrere Quellen, gilt die oberste.
 
 ## Grenzen
 
-- Meldet nur der Homebrew-Katalog eine neuere Version, steht die App unter „Zu prüfen“ und zählt nicht als Update. Manche Hersteller verteilen neue Versionen erst nach und nach. Dort stehen auch Hinweise auf eigenständige Nachfolger wie SilentKnight 3.
+- Meldet nur der Homebrew-Katalog eine neuere Version, steht die App unter „Zu prüfen“ und zählt nicht als Update. Manche Hersteller verteilen neue Versionen erst nach und nach. „Geprüft“ blendet eine App dort aus, bis eine andere Version gemeldet wird. Dort stehen auch Hinweise auf eigenständige Nachfolger wie SilentKnight 3.
 - Der Homebrew-Katalog ist manchmal älter als die installierte Version. Die App meldet dann kein Update und schreibt einen Hinweis dazu.
 - Für Keynote, Numbers und Pages bis Version 14 zeigt die App die neuen Store-Apps an, weil die alten nicht mehr im Store stehen. Ist die neue App schon installiert, gilt die alte nicht mehr als Update.
 - Safari wird mit macOS aktualisiert und nicht geprüft.

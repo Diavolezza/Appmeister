@@ -28,7 +28,7 @@ struct MainView: View {
                         .padding(8).background(.yellow.opacity(0.2))
                 }
                 if filter == .possible, !reports.isEmpty {
-                    Text("Für diese Apps meldet nur der Homebrew-Katalog eine neuere Version. Bitte in der App selbst nach Updates suchen: Manche Hersteller verteilen neue Versionen erst nach und nach. Steht dort „Nachfolger“, gibt es eine eigenständige neue App. Ihre Webseite öffnet das Kontextmenü. Diese Apps zählen nicht in der Menüleiste.")
+                    Text("Für diese Apps meldet nur der Homebrew-Katalog eine neuere Version. Bitte in der App selbst nach Updates suchen: Manche Hersteller verteilen neue Versionen erst nach und nach. Bietet die App nichts an, blendet „Geprüft“ sie aus, bis eine andere Version gemeldet wird. Steht dort „Nachfolger“, gibt es eine eigenständige neue App. Ihre Webseite öffnet das Kontextmenü. Diese Apps zählen nicht in der Menüleiste.")
                         .font(.callout).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                 }
@@ -97,6 +97,10 @@ struct AppRow: View {
                 }
                 Spacer()
                 if let finding = report.headline { SourceBadge(finding: finding) }
+                if report.status == .possible, !model.isIgnored(report) {
+                    Button("Geprüft") { model.toggleIgnore(report) }
+                        .help("Ausblenden, bis eine andere Version gemeldet wird")
+                }
                 Button(report.decisive?.source == .appStore ? "App Store" : "Öffnen") { model.open(report) }
                     .help(report.decisive?.source == .appStore ? "Im App Store zeigen" : "App starten und dort aktualisieren")
             }
