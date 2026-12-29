@@ -61,6 +61,7 @@ struct SettingsView: View {
                 if let error = model.loginItemError { Text(error).foregroundStyle(.red) }
                 Button(t("Mitteilungen erlauben", "Allow notifications")) { Task { await model.requestNotifications() } }
             }
+            OtherAppsSection()
         }
         .formStyle(.grouped)
         .frame(width: 420)

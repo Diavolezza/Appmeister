@@ -78,6 +78,15 @@ swift test
 swift run appscan
 ```
 
+## Also by the same developer
+
+- **Wortuhr**: the time in words, for Mac, iPhone and iPad
+  ([App Store](https://apps.apple.com/app/id6826591590), [GitHub](https://github.com/Diavolezza/wortuhr))
+- **CreepSmash**: tower defense for 1 to 4 players, for iPhone, iPad and Mac
+  ([App Store](https://apps.apple.com/app/id6825708987), [GitHub](https://github.com/Diavolezza/CreepSmashIOS))
+- **Puzzleknecht**: shows where a jigsaw piece belongs, for iPhone
+  ([App Store](https://apps.apple.com/app/id6840569304), [GitHub](https://github.com/Diavolezza/Puzzleknecht))
+
 ## License
 
 [MIT](LICENSE)
