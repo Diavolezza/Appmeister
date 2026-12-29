@@ -47,6 +47,7 @@ public enum AppInventory {
                                version: info["CFBundleShortVersionString"] as? String,
                                build: info["CFBundleVersion"] as? String)
         let fm = FileManager.default
+        if bundleID == "Cisco-Systems.Spark" { useWebexUpgrade(&app) }
         app.hasStoreReceipt = fm.fileExists(atPath: path + "/Contents/_MASReceipt/receipt")
         app.isSystem = bundleID == "com.apple.Safari"
         // Manche Apps setzen die Adresse erst zur Laufzeit. Sie steht dann in den Einstellungen der App.
@@ -56,6 +57,15 @@ public enum AppInventory {
             app.electronConfig = SimpleYAML.topLevel(text)
         }
         return app
+    }
+
+    /// Webex lädt Updates in den Benutzerordner und startet sie von dort. Im Programme-Ordner bleibt die alte Version liegen.
+    static func useWebexUpgrade(_ app: inout InstalledApp,
+                                versionFile: String = NSHomeDirectory() + "/Library/Application Support/Cisco Spark/version.txt") {
+        guard let text = try? String(contentsOfFile: versionFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines),
+              let running = AppVersion(text), let old = app.version.flatMap({ AppVersion($0) }), running > old else { return }
+        app.version = text
+        app.build = text
     }
 
     /// iPhone- und iPad-Apps liegen in einem Ordner "Wrapper" und haben kein eigenes Info.plist.

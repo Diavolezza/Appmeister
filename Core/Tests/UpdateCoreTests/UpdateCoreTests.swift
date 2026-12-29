@@ -128,3 +128,21 @@ private let casks = """
     #expect(!scanner.isExcluded(app("7.50", "2300")))
     #expect(!scanner.isExcluded(app("7.30", "2282", name: "Andere")))
 }
+
+@Test func webexUsesUpgradeFromUserFolder() throws {
+    let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try "46.10.0.36157\n".write(to: file, atomically: true, encoding: .utf8)
+    defer { try? FileManager.default.removeItem(at: file) }
+    var webex = app("46.6.0.35178", "35178")
+    AppInventory.useWebexUpgrade(&webex, versionFile: file.path)
+    #expect(webex.version == "46.10.0.36157")
+    var newer = app("46.12.0.36362", "36362")
+    AppInventory.useWebexUpgrade(&newer, versionFile: file.path)
+    #expect(newer.version == "46.12.0.36362")
+}
+
+@Test func webexSlowChannel() throws {
+    let source = try #require(VendorSource.known["Cisco-Systems.Spark"])
+    let html = "<h3>Dez</h3><p>today's releases</p><p>Mac—46.12.0.36362</p><h3>Nov</h3><p>VDI to the Slow Channel</p><p>VDI—46.10.0.36183</p><h3>Nov</h3><p>x</p><p>Mac—46.11.0.36194</p><h3>Okt</h3><p>46.10 Slow Channel</p><p>Mac—46.10.0.36157</p>"
+    #expect(try source.version(in: html) == "46.10.0.36157")
+}

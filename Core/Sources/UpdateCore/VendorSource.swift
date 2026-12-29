@@ -22,6 +22,12 @@ struct VendorSource {
             url: "https://raw.githubusercontent.com/hoakleyelc/updates/master/eclecticapps.plist",
             pattern: #"<string>SilentKnight3</string>\s*<key>Version</key>\s*<string>([0-9.]+)<"#,
             link: "https://eclecticlight.co/lockrattler-systhist/"),
+        "Cisco-Systems.Spark": VendorSource(
+            url: "https://help.webex.com/en-us/article/mqkve8",
+            pattern: #"[Ss]low [Cc]hannel(?:(?!<h3)[\s\S]){0,1200}?>\s*Mac[^<0-9]{1,12}([0-9.]+)"#,
+            confidence: .medium,
+            note: "Stand im langsamen Kanal von Webex",
+            link: "https://help.webex.com/en-us/article/mqkve8"),
         "org.python.IDLE": VendorSource(
             url: "https://endoflife.date/api/python/{major.minor}.json",
             pattern: #""latest":\s*"([0-9.]+)""#,
