@@ -167,3 +167,11 @@ private let casks = """
     #expect(catalog.check(app("7.50", "2395", name: "iStat Menus", id: "com.bjango.istatmenus"))?.isNewer == false)
     #expect(catalog.check(app("7.30", "2282", name: "iStat Menus", id: "com.bjango.istatmenus"))?.isNewer == true)
 }
+
+@Test func fusionReleaseNotes() {
+    let base = "/us/en/vmware-cis/desktop-hypervisors/fusion-pro/"
+    #expect(FusionSource.newestVersion(in: "\(base)25H2.html \(base)27H1.html \(base)26H2.html") == "27H1")
+    let notes = base + "26H1/release-notes/vmware-fusion-26h1u1-release-notes.html"
+    #expect(FusionSource.releaseNotes(in: "<a href=\"\(notes)\">x</a><a href=\"\(notes)\">y</a><a href=\"\(base)26H1.html\">z</a>") == [notes])
+    #expect(FusionSource.release(in: "<b>VMware Fusion Pro 26H1u1</b> | 03 SEP 2026 | <b>Build 25689522</b>") == .init(name: "26H1u1", build: 25689522))
+}
