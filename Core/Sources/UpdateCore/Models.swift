@@ -127,6 +127,8 @@ public struct BrewItem: Codable, Sendable, Identifiable, Hashable {
     public var isCask: Bool
     public var pinned: Bool
     public var isOutdated: Bool { installed != latest }
+    /// Name ohne den Tap, der manchmal davorsteht
+    public var token: String { name.split(separator: "/").last.map(String.init) ?? name }
 }
 
 public struct ScanResult: Codable, Sendable {

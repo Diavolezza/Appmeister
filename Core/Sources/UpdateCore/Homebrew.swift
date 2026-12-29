@@ -17,6 +17,27 @@ enum Homebrew {
         return try await parseList(formulae, isCask: false) + parseList(casks, isCask: true)
     }
 
+    /// Aktualisiert ein Paket. Die Ausgabe läuft in eine Datei, damit brew auch nach dem Beenden der App fertig wird.
+    static func upgrade(_ item: BrewItem, brew: String) async throws {
+        let log = FileManager.default.temporaryDirectory.appending(path: "brew-\(UUID().uuidString).log")
+        defer { try? FileManager.default.removeItem(at: log) }
+        do {
+            _ = try await run(brew, ["upgrade", item.isCask ? "--cask" : "--formula", item.name], timeout: 3600, log: log)
+        } catch {
+            throw failure(log: (try? String(contentsOf: log, encoding: .utf8)) ?? "") ?? SourceError.wrap(error)
+        }
+    }
+
+    /// Macht aus der Ausgabe von brew eine kurze Meldung.
+    static func failure(log: String) -> SourceError? {
+        if log.contains("sudo: a terminal is required") || log.contains("sudo: a password is required") {
+            return SourceError("Dieses Paket braucht dein Mac-Passwort. Bitte den Befehl kopieren und im Terminal ausführen.",
+                               "This package needs your Mac password. Please copy the command and run it in Terminal.")
+        }
+        guard let line = log.split(separator: "\n").last(where: { $0.hasPrefix("Error: ") }) else { return nil }
+        return SourceError(String(line.dropFirst(7)))
+    }
+
     /// Eine Zeile je Paket: Name, dann alle installierten Versionen
     static func parseList(_ data: Data, isCask: Bool) -> [BrewItem] {
         String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap { line in
@@ -29,7 +50,7 @@ enum Homebrew {
     /// Ersetzt veraltete Pakete durch die Angaben aus `brew outdated`. Dort steht der Name manchmal mit Tap davor.
     static func merge(_ installed: [BrewItem], outdated: [BrewItem]) -> [BrewItem] {
         installed.map { item in
-            outdated.first { $0.isCask == item.isCask && $0.name.split(separator: "/").last.map(String.init) == item.name } ?? item
+            outdated.first { $0.isCask == item.isCask && $0.token == item.name } ?? item
         }
     }
 
@@ -53,7 +74,7 @@ enum Homebrew {
         return items(output.formulae, cask: false) + items(output.casks, cask: true)
     }
 
-    private static func run(_ path: String, _ arguments: [String]) async throws -> Data {
+    private static func run(_ path: String, _ arguments: [String], timeout: TimeInterval = 180, log: URL? = nil) async throws -> Data {
         try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 let process = Process()
@@ -64,14 +85,21 @@ enum Homebrew {
                 environment["PATH"] = (path as NSString).deletingLastPathComponent + ":/usr/bin:/bin:/usr/sbin:/sbin"
                 process.environment = environment
                 let output = Pipe()
-                process.standardOutput = output
-                process.standardError = FileHandle.nullDevice
+                if let log {
+                    FileManager.default.createFile(atPath: log.path, contents: nil)
+                    let file = try? FileHandle(forWritingTo: log)
+                    process.standardOutput = file
+                    process.standardError = file
+                } else {
+                    process.standardOutput = output
+                    process.standardError = FileHandle.nullDevice
+                }
                 process.standardInput = FileHandle.nullDevice
                 do {
                     try process.run()
                     let watchdog = DispatchWorkItem { process.terminate() }
-                    DispatchQueue.global().asyncAfter(deadline: .now() + 180, execute: watchdog)
-                    let data = output.fileHandleForReading.readDataToEndOfFile()
+                    DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: watchdog)
+                    let data = log == nil ? output.fileHandleForReading.readDataToEndOfFile() : Data()
                     process.waitUntilExit()
                     watchdog.cancel()
                     if process.terminationStatus == 0 {

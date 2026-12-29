@@ -22,10 +22,16 @@ struct HelpView: View {
 
     private let topics = [
         Topic(title: LocalText("Überblick", "Overview"), symbol: "arrow.down.app", lines: [
-            LocalText("Appmeister zeigt, für welche Apps im Programme-Ordner und für welche Homebrew-Pakete es Updates gibt. Installiert wird nichts.",
-                      "Appmeister shows which apps in the Applications folder and which Homebrew packages have updates. It installs nothing."),
+            LocalText("Appmeister zeigt, für welche Apps im Programme-Ordner und für welche Homebrew-Pakete es Updates gibt.",
+                      "Appmeister shows which apps in the Applications folder and which Homebrew packages have updates."),
             LocalText("„Öffnen“ startet die App, das Update läuft dann dort. Bei Apps aus dem App Store öffnet der Knopf die Seite im Store.",
                       "“Open” launches the app, where you then run the update. For App Store apps, the button opens the store page."),
+            LocalText("**App-Store-Updates:** Der Knopf oben öffnet die Update-Seite im App Store. Dort lassen sich alle Store-Apps auf einmal aktualisieren.",
+                      "**App Store Updates:** the button at the top opens the updates page in the App Store, where you can update all store apps at once."),
+            LocalText("**Homebrew aktualisieren:** Der Knopf oben aktualisiert alle veralteten Homebrew-Pakete, „Aktualisieren“ in der Zeile nur das eine. Laufende Apps bitte vorher beenden. Braucht ein Paket das Mac-Passwort, muss der Befehl im Terminal laufen.",
+                      "**Upgrade Homebrew:** the button at the top upgrades all outdated Homebrew packages, “Upgrade” in a row only that one. Please quit running apps first. If a package needs your Mac password, run the command in Terminal."),
+            LocalText("Aktualisierte Apps verschwinden kurz darauf von selbst aus der Liste. Ein neuer Scan ist dafür nicht nötig.",
+                      "Updated apps disappear from the list shortly afterwards. No new scan is needed."),
         ]),
         Topic(title: LocalText("Scannen", "Scanning"), symbol: "arrow.clockwise", lines: [
             LocalText("**Von Hand:** Knopf rechts oben oder ⌘R.",
@@ -40,8 +46,8 @@ struct HelpView: View {
                       "**Updates:** apps and Homebrew packages with a newer version."),
             LocalText("**Möglicherweise neuer:** Abschnitt unter den Updates. Hier meldet nur der Homebrew-Katalog eine neuere Version, oder es gibt eine Nachfolge-App. Bitte in der App selbst nachsehen. Ist die App nach sieben Tagen noch nicht aktuell, zählt sie als Update.",
                       "**Possibly newer:** section below the updates. Here only the Homebrew catalog reports a newer version, or there is a successor app. Please check in the app itself. If the app is still not up to date after seven days, it counts as an update."),
-            LocalText("**Homebrew:** alle installierten Casks und Formeln, die Zahl links zählt nur veraltete Pakete. Bei diesen kopiert der Knopf rechts den Befehl für das Terminal.",
-                      "**Homebrew:** all installed casks and formulae. The number on the left counts outdated packages only. For these, the button on the right copies the Terminal command."),
+            LocalText("**Homebrew:** alle installierten Casks und Formeln, die Zahl links zählt nur veraltete Pakete. Der kleine Knopf rechts kopiert den Befehl für das Terminal.",
+                      "**Homebrew:** all installed casks and formulae. The number on the left counts outdated packages only. The small button on the right copies the Terminal command."),
             LocalText("**Nicht prüfbar:** Apps ohne bekannte Update-Quelle oder mit fehlgeschlagener Abfrage. Der Eintrag erscheint nur bei Bedarf.",
                       "**Can’t Check:** apps without a known update source or with a failed check. The entry appears only when needed."),
             LocalText("**Ausgenommen:** übersprungene Versionen und nicht geprüfte Apps.",

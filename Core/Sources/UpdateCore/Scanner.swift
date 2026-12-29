@@ -15,35 +15,72 @@ public struct Scanner: Sendable {
         var warnings: [LocalText] = []
 
         async let catalogTask = Result.capture { try await CaskCatalog.load() }
-        async let brewTask = Result.capture {
-            guard let brew = Homebrew.executable() else { return [BrewItem]() }
-            return try await Homebrew.outdated(brew: brew)
-        }
-        async let installedTask = Result.capture {
-            guard let brew = Homebrew.executable() else { return [BrewItem]() }
-            return try await Homebrew.installed(brew: brew)
-        }
-        let catalogResult = await catalogTask, brewResult = await brewTask, installedResult = await installedTask
+        async let brewTask = brewState()
+        let catalogResult = await catalogTask, (brewResult, installedResult) = await brewTask
         if case .failure(let error) = catalogResult { warnings.append(LocalText("Cask-Katalog nicht erreichbar: \(error)", "Cask catalog not reachable: \(error.text.en)")) }
         if case .failure(let error) = brewResult { warnings.append(LocalText("Homebrew nicht abfragbar: \(error)", "Homebrew could not be queried: \(error.text.en)")) }
         await progress(0.3)
 
         let catalog = try? catalogResult.get()
-        let reports = await check(apps, catalog: catalog, brew: brewResult, progress: progress)
-        let tokens = Set(apps.compactMap(\.caskToken))
-        let rest = ((try? brewResult.get()) ?? []).filter { !($0.isCask && tokens.contains($0.name)) }
-        var packages: [BrewItem]?
-        if let installed = try? installedResult.get(), let outdated = try? brewResult.get() {
-            packages = Homebrew.merge(installed, outdated: outdated)
-        }
-        return ScanResult(date: .now, apps: reports, brew: rest, brewInstalled: packages, warnings: warnings,
+        let reports = await check(apps, known: apps, catalog: catalog, brew: brewResult, progress: progress)
+        let packages = Self.packages(apps, outdated: brewResult, installed: installedResult)
+        return ScanResult(date: .now, apps: reports, brew: packages?.brew ?? [], brewInstalled: packages?.installed, warnings: warnings,
                           isIncomplete: ScanResult.isIncomplete(reports, catalogLoaded: catalog != nil))
     }
 
-    private func check(_ apps: [InstalledApp], catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>,
+    // MARK: Einzelne Einträge auffrischen
+
+    /// Apps, deren installierte Version sich seit dem Scan geändert hat
+    public static func changed(_ reports: [AppReport]) -> [InstalledApp] {
+        reports.compactMap { report in
+            guard var app = AppInventory.read(report.app.path), app.versionKey != report.app.versionKey else { return nil }
+            app.caskToken = report.app.caskToken
+            return app
+        }
+    }
+
+    /// Fragt die Quellen nur für diese Apps neu ab. `known` sind alle Apps des letzten Scans.
+    public func recheck(_ apps: [InstalledApp], known: [InstalledApp]) async -> [AppReport] {
+        async let catalogTask = Result.capture { try await CaskCatalog.load() }
+        let brew = apps.contains { $0.caskToken != nil } ? await brewState().outdated : .success([])
+        return await check(apps, known: known, catalog: try? catalogTask.get(), brew: brew, progress: { _ in })
+    }
+
+    /// Liefert die Fehlermeldung oder nil, wenn alles geklappt hat
+    public func upgrade(_ item: BrewItem) async -> LocalText? {
+        let result = await Result.capture {
+            guard let brew = Homebrew.executable() else { throw SourceError("Homebrew nicht gefunden", "Homebrew not found") }
+            try await Homebrew.upgrade(item, brew: brew)
+        }
+        if case .failure(let error) = result { return error.text }
+        return nil
+    }
+
+    /// Stand der Homebrew-Pakete ohne die übrigen Quellen, nil nach einem Fehler
+    public func packages(_ apps: [InstalledApp]) async -> (brew: [BrewItem], installed: [BrewItem])? {
+        let state = await brewState()
+        return Self.packages(apps, outdated: state.outdated, installed: state.installed)
+    }
+
+    private typealias BrewResult = Result<[BrewItem], SourceError>
+
+    private func brewState() async -> (outdated: BrewResult, installed: BrewResult) {
+        guard let brew = Homebrew.executable() else { return (.success([]), .success([])) }
+        async let outdated = Result.capture { try await Homebrew.outdated(brew: brew) }
+        async let installed = Result.capture { try await Homebrew.installed(brew: brew) }
+        return await (outdated, installed)
+    }
+
+    private static func packages(_ apps: [InstalledApp], outdated: BrewResult, installed: BrewResult) -> (brew: [BrewItem], installed: [BrewItem])? {
+        guard let outdated = try? outdated.get(), let installed = try? installed.get() else { return nil }
+        let tokens = Set(apps.compactMap(\.caskToken))
+        return (outdated.filter { !($0.isCask && tokens.contains($0.token)) }, Homebrew.merge(installed, outdated: outdated))
+    }
+
+    private func check(_ apps: [InstalledApp], known: [InstalledApp], catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>,
                        progress: @escaping @Sendable (Double) async -> Void) async -> [AppReport] {
-        let installedIDs = Set(apps.map(\.bundleID))
-        let installedFiles = Set(apps.map { ($0.path as NSString).lastPathComponent.lowercased() })
+        let installedIDs = Set(known.map(\.bundleID))
+        let installedFiles = Set(known.map { ($0.path as NSString).lastPathComponent.lowercased() })
         return await withTaskGroup(of: AppReport.self) { group in
             var queue = apps.makeIterator()
             for _ in 0..<8 { if let app = queue.next() { group.addTask { await check(app, installedIDs: installedIDs, installedFiles: installedFiles, catalog: catalog, brew: brew) } } }
@@ -90,7 +127,7 @@ public struct Scanner: Sendable {
         case .failure(let error):
             return Finding(source: .homebrew, confidence: .low, error: error.text)
         case .success(let items):
-            guard let item = items.first(where: { $0.isCask && $0.name.split(separator: "/").last.map(String.init) == token }) else {
+            guard let item = items.first(where: { $0.isCask && $0.token == token }) else {
                 return Finding(source: .homebrew, confidence: .high, latest: app.version)
             }
             // Hat sich die App selbst aktualisiert, ist nur der Eintrag bei Homebrew veraltet, nicht die App.

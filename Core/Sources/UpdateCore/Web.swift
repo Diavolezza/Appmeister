@@ -5,6 +5,10 @@ struct SourceError: Error, CustomStringConvertible {
     var description: String { text.de }
     init(_ de: String, _ en: String) { text = LocalText(de, en) }
     init(_ text: String) { self.init(text, text) }
+    static func wrap(_ error: Error) -> SourceError {
+        let text = text(of: error)
+        return SourceError(text.de, text.en)
+    }
     /// Fehler anderer Bibliotheken liegen nur in einer Sprache vor.
     static func text(of error: Error) -> LocalText {
         (error as? SourceError)?.text ?? LocalText(error.localizedDescription, error.localizedDescription)

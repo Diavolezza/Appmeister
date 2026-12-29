@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md)
 
-Native macOS app that shows which of the apps in your Applications folder have updates. It installs nothing. From the list you can launch the app in question or open its App Store page.
+Native macOS app that shows which of the apps in your Applications folder have updates. From the list you can launch the app in question or open the updates page in the App Store. Homebrew packages are upgraded by Appmeister itself at the click of a button.
 
 ## Installation
 
@@ -27,7 +27,9 @@ Homebrew loads casks from third-party taps only after you trust them, hence the 
 - Apps without an update source appear under “Can’t Check”. The entry is hidden while there are none
 - Skip a reported version until the next one appears
 - Exclude an app from checking as long as the installed version stays the same
-- Outdated Homebrew formulae and casks with a command to copy, plus a list of all installed packages
+- Upgrade outdated Homebrew formulae and casks one by one or all at once, plus a list of all installed packages
+- A button opens the updates page in the App Store, where you can update all store apps at once
+- Updated apps disappear from the list without a new scan
 - German and English interface, selectable in Settings
 
 ## Sources
@@ -52,7 +54,9 @@ If several sources answer, the topmost one counts.
 - Safari is updated with macOS and is not checked.
 - The daily scan needs the app to be running. Settings has an “Open at login” option for this.
 - Without internet, the previous result stays. The daily scan is then repeated every 30 minutes.
-- `brew outdated` refreshes the Homebrew package index if needed. Packages are not changed.
+- `brew outdated` refreshes the Homebrew package index if needed. The app changes packages only when you click a button.
+- Apple offers no interface for starting App Store updates, so the app only opens the page.
+- Casks that need an administrator password can only be upgraded in Terminal. The app copies the command for you.
 - After an update, Webex, Discord and Creative Cloud often still have the old version number in the Applications folder. The app reads the version that is actually running.
 
 ## Building

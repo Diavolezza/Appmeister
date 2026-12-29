@@ -225,3 +225,40 @@ private let casks = """
     #expect(try decoder.decode([LocalText].self, from: Data(#"["Alt", {"de": "Ja", "en": "Yes"}]"#.utf8)) == [LocalText("Alt", "Alt"), LocalText("Ja", "Yes")])
     #expect(LocalText("Ja", "Yes")[.en] == "Yes")
 }
+
+private func fakeBrew(_ body: String) throws -> String {
+    let url = FileManager.default.temporaryDirectory.appending(path: "brew-\(UUID().uuidString)")
+    try "#!/bin/sh\n\(body)\n".write(to: url, atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+    return url.path
+}
+
+@Test func brewUpgradeCallsNamedPackage() async throws {
+    let calls = FileManager.default.temporaryDirectory.appending(path: "calls-\(UUID().uuidString)")
+    let brew = try fakeBrew("echo \"$@\" >> '\(calls.path)'")
+    for isCask in [true, false] {
+        try await Homebrew.upgrade(BrewItem(name: "jq", installed: "1", latest: "2", isCask: isCask, pinned: false), brew: brew)
+    }
+    #expect(try String(contentsOf: calls, encoding: .utf8) == "upgrade --cask jq\nupgrade --formula jq\n")
+}
+
+@Test func brewUpgradeReportsFailure() async throws {
+    let item = BrewItem(name: "jq", installed: "1", latest: "2", isCask: false, pinned: false)
+    let brew = try fakeBrew("echo 'Error: kaputt' >&2; exit 1")
+    await #expect { try await Homebrew.upgrade(item, brew: brew) } throws: { ($0 as? SourceError)?.text.de == "kaputt" }
+    #expect(Homebrew.failure(log: "sudo: a terminal is required to read the password")?.text.de.contains("Mac-Passwort") == true)
+    #expect(Homebrew.failure(log: "alles gut") == nil)
+}
+
+@Test func changedFindsUpdatedApp() throws {
+    let app = FileManager.default.temporaryDirectory.appending(path: "Test-\(UUID().uuidString).app")
+    try FileManager.default.createDirectory(at: app.appending(path: "Contents"), withIntermediateDirectories: true)
+    let info = ["CFBundleIdentifier": "test.app", "CFBundleShortVersionString": "2.0", "CFBundleVersion": "2"]
+    try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: app.appending(path: "Contents/Info.plist"))
+    var old = InstalledApp(path: app.path, name: "Test", bundleID: "test.app", version: "1.0", build: "1")
+    old.caskToken = "test"
+    let changed = Scanner.changed([AppReport(app: old, findings: [])])
+    #expect(changed.first?.version == "2.0")
+    #expect(changed.first?.caskToken == "test")
+    #expect(Scanner.changed([AppReport(app: changed[0], findings: [])]).isEmpty)
+}

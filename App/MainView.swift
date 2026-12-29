@@ -48,6 +48,18 @@ struct MainView: View {
         }
         .searchable(text: $search, prompt: filter == .homebrew ? t("Paket suchen", "Search packages") : t("App suchen", "Search apps"))
         .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                if model.hasStoreUpdates {
+                    Button(t("App-Store-Updates", "App Store Updates"), systemImage: "bag") { model.openStoreUpdates() }
+                        .labelStyle(.titleAndIcon)
+                        .help(t("Update-Seite im App Store öffnen", "Open the updates page in the App Store"))
+                }
+                if !model.upgradable.isEmpty {
+                    Button(t("Homebrew aktualisieren", "Upgrade Homebrew"), systemImage: "mug") { model.upgrade(model.upgradable) }
+                        .labelStyle(.titleAndIcon).disabled(model.isUpgrading)
+                        .help(t("Alle veralteten Homebrew-Pakete aktualisieren", "Upgrade all outdated Homebrew packages"))
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 if model.isScanning {
                     ProgressView(value: model.progress).frame(width: 90).padding(.horizontal, 6)
@@ -157,11 +169,16 @@ struct AppRow: View {
                     Button(t("Version überspringen", "Skip Version")) { model.toggleIgnore(report) }
                         .help(t("Ausblenden, bis eine andere Version gemeldet wird", "Hide until a different version is reported"))
                 }
-                Button(report.decisive?.source == .appStore ? "App Store" : t("Öffnen", "Open")) { model.open(report) }
-                    .help(report.decisive?.source == .appStore ? t("Im App Store zeigen", "Show in the App Store") : t("App starten und dort aktualisieren", "Launch the app and update it there"))
+                if let cask = model.cask(for: report) {
+                    UpgradeButton(item: cask)
+                } else {
+                    Button(report.decisive?.source == .appStore ? "App Store" : t("Öffnen", "Open")) { model.open(report) }
+                        .help(report.decisive?.source == .appStore ? t("Im App Store zeigen", "Show in the App Store") : t("App starten und dort aktualisieren", "Launch the app and update it there"))
+                }
                 Menu { actions } label: { Image(systemName: "ellipsis") }
                     .menuIndicator(.hidden).fixedSize().accessibilityLabel(t("Weitere Aktionen", "More actions"))
             }
+            if let cask = model.cask(for: report) { UpgradeError(item: cask).padding(.leading, 66) }
             if expanded, !model.isExcluded(report) { SourceList(report: report).padding(.leading, 66) }
         }
         .padding(.vertical, 3)
@@ -170,6 +187,7 @@ struct AppRow: View {
 
     @ViewBuilder private var actions: some View {
         Button(t("App öffnen", "Open App")) { NSWorkspace.shared.open(URL(filePath: report.app.path)) }
+        if let cask = model.cask(for: report) { Button(t("Befehl kopieren", "Copy Command")) { cask.copyCommand() } }
         if model.website(report) != nil { Button(t("Webseite öffnen", "Open Website")) { model.openWebsite(report) } }
         Button(t("Im Finder zeigen", "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: report.app.path)]) }
         if report.status != .system {
@@ -231,9 +249,46 @@ struct SourceList: View {
     }
 }
 
+struct UpgradeButton: View {
+    @Environment(AppModel.self) private var model
+    let item: BrewItem
+
+    var body: some View {
+        switch model.upgrades[item.id] {
+        case .waiting: Text(t("Wartet", "Waiting")).foregroundStyle(.secondary)
+        case .running:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text(t("Wird aktualisiert", "Upgrading")).foregroundStyle(.secondary)
+            }
+        case .failed, nil:
+            Button(t("Aktualisieren", "Upgrade")) { model.upgrade([item]) }.help(item.command)
+        }
+    }
+}
+
+struct UpgradeError: View {
+    @Environment(AppModel.self) private var model
+    let item: BrewItem
+
+    var body: some View {
+        if case .failed(let text) = model.upgrades[item.id] {
+            Text(t(text)).font(.callout).foregroundStyle(.orange).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+extension BrewItem {
+    var command: String { "brew upgrade " + (isCask ? "--cask " : "") + name }
+
+    func copyCommand() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(command, forType: .string)
+    }
+}
+
 struct BrewRow: View {
     let item: BrewItem
-    private var command: String { "brew upgrade " + (item.isCask ? "--cask " : "") + item.name }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -241,14 +296,13 @@ struct BrewRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).fontWeight(.medium)
                 Text("\(item.installed) → \(item.latest)\(item.pinned ? t(", angeheftet", ", pinned") : "")").font(.callout).foregroundStyle(.secondary)
+                UpgradeError(item: item)
             }
             Spacer()
             Text(item.isCask ? "Cask" : t("Formel", "Formula")).font(.caption).foregroundStyle(.secondary)
-            Button(t("Befehl kopieren", "Copy Command"), systemImage: "doc.on.doc") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(command, forType: .string)
-            }
-            .labelStyle(.iconOnly).help(command)
+            Button(t("Befehl kopieren", "Copy Command"), systemImage: "doc.on.doc") { item.copyCommand() }
+            .labelStyle(.iconOnly).help(item.command)
+            if !item.pinned { UpgradeButton(item: item) }
         }
         .padding(.vertical, 3)
     }

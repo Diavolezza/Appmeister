@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Native macOS-App, die für alle Apps im Programme-Ordner anzeigt, ob es ein Update gibt. Sie installiert nichts. Aus der Liste heraus lässt sich die jeweilige App starten oder ihre Seite im App Store öffnen.
+Native macOS-App, die für alle Apps im Programme-Ordner anzeigt, ob es ein Update gibt. Aus der Liste heraus lässt sich die jeweilige App starten oder die Update-Seite im App Store öffnen. Homebrew-Pakete aktualisiert Appmeister auf Knopfdruck selbst.
 
 ## Installation
 
@@ -27,7 +27,9 @@ Homebrew lädt Casks aus fremden Taps erst nach einer Freigabe, daher die Zeile 
 - Apps ohne Update-Quelle erscheinen unter „Nicht prüfbar“. Der Eintrag fehlt, solange es keine solchen Apps gibt
 - Eine gemeldete Version lässt sich über das Menü „…“ überspringen, bis die nächste erscheint
 - Eine App lässt sich von der Prüfung ausnehmen, solange die installierte Version gleich bleibt
-- Veraltete Homebrew-Formeln und Casks mit kopierbarem Befehl, dazu eine Liste aller installierten Pakete
+- Veraltete Homebrew-Formeln und Casks einzeln oder alle auf einmal aktualisieren, dazu eine Liste aller installierten Pakete
+- Ein Knopf öffnet die Update-Seite im App Store, dort lassen sich alle Store-Apps auf einmal aktualisieren
+- Aktualisierte Apps verschwinden ohne neuen Scan aus der Liste
 - Oberfläche auf Deutsch und Englisch, umschaltbar in den Einstellungen
 
 ## Quellen
@@ -52,7 +54,9 @@ Antworten mehrere Quellen, gilt die oberste.
 - Safari wird mit macOS aktualisiert und nicht geprüft.
 - Der tägliche Scan braucht die laufende App. In den Einstellungen gibt es dafür „Beim Anmelden starten“.
 - Ohne Internet bleibt das vorige Ergebnis stehen. Der tägliche Scan wird dann alle 30 Minuten wiederholt.
-- `brew outdated` frischt bei Bedarf den Paketindex von Homebrew auf. Pakete werden nicht verändert.
+- `brew outdated` frischt bei Bedarf den Paketindex von Homebrew auf. Pakete ändert die App nur auf Knopfdruck.
+- Apple bietet keine Schnittstelle, um Updates aus dem App Store zu starten. Deshalb öffnet die App nur die Seite.
+- Casks, die ein Administratorpasswort brauchen, lassen sich nur im Terminal aktualisieren. Den Befehl kopiert die App.
 - Bei Webex, Discord und Creative Cloud steht im Programme-Ordner nach einem Update oft noch die alte Versionsnummer. Die App ermittelt deshalb die laufende Version.
 
 ## Bauen

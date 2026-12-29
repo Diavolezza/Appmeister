@@ -45,9 +45,16 @@ final class AppModel {
     /// Der letzte Scan ist gescheitert. Angezeigt wird weiterhin das vorige Ergebnis.
     private(set) var lastFailure: Date?
     private(set) var loginItemError: String?
+    /// Laufende und gescheiterte Aktualisierungen, Schlüssel ist `BrewItem.id`
+    private(set) var upgrades: [String: Upgrade] = [:]
+    enum Upgrade: Equatable { case waiting, running, failed(LocalText) }
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var recheckTimer: Timer?
+    @ObservationIgnored private var upgradeQueue: [BrewItem] = []
+    @ObservationIgnored private var isRechecking = false
+    @ObservationIgnored private var recheckPause = Date.distantPast
 
     init() {
         defaults.register(defaults: ["dailyScan": true, "scanHour": 9])
@@ -61,6 +68,9 @@ final class AppModel {
         // Ein Timer auf die volle Uhrzeit liefe im Ruhezustand nicht. Deshalb wird regelmäßig und nach dem Aufwachen geprüft.
         timer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.scheduleCheck() }
+        }
+        recheckTimer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.recheckChanged() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
@@ -103,6 +113,7 @@ final class AppModel {
             lastFailure = nil
             pending = Pending.update(pending, apps: new.apps, date: new.date)
             result = new
+            upgrades = upgrades.filter { $0.value == .running || $0.value == .waiting }
             save(new)
             await notify(show: daily)
         }
@@ -115,6 +126,87 @@ final class AppModel {
     private func save(_ result: ScanResult) {
         try? FileManager.default.createDirectory(at: Self.storage.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(result).write(to: Self.storage, options: .atomic)
+    }
+
+    // MARK: Nach einem Update
+
+    /// Vergleicht die Apps mit offenen Updates mit dem Programme-Ordner und prüft geänderte sofort neu.
+    private func recheckChanged() async {
+        guard !isScanning, !isRechecking, recheckPause < .now, let before = result else { return }
+        let open = before.apps.filter { [.update, .possible].contains($0.status) }
+        guard !open.isEmpty else { return }
+        isRechecking = true
+        defer { isRechecking = false }
+        let changed = await Task.detached { Scanner.changed(open) }.value
+        guard !changed.isEmpty else { return }
+        let reports = await Scanner(excluded: excluded).recheck(changed, known: before.apps.map(\.app))
+        // Ein Scan, der inzwischen gelaufen ist, hat die neueren Angaben.
+        guard !isScanning, var new = result, new.date == before.date else { return }
+        for report in reports {
+            if report.status == .failed {
+                recheckPause = .now.addingTimeInterval(600)
+            } else if let index = new.apps.firstIndex(where: { $0.id == report.id }) {
+                new.apps[index] = report
+            }
+        }
+        result = new
+        save(new)
+    }
+
+    // MARK: Homebrew
+
+    /// Der veraltete Cask zu einer App, für die Homebrew die maßgebliche Quelle ist
+    func cask(for report: AppReport) -> BrewItem? {
+        guard report.decisive?.source == .homebrew, report.decisive?.isNewer == true else { return nil }
+        return brewInstalled.first { $0.isCask && $0.token == report.app.caskToken && $0.isOutdated }
+    }
+
+    /// Alles, was unter „Updates“ steht und sich mit Homebrew aktualisieren lässt
+    var upgradable: [BrewItem] {
+        (reports(.updates).compactMap(cask) + brewItems).filter { !$0.pinned }
+    }
+
+    var isUpgrading: Bool { upgrades.values.contains { $0 == .running || $0 == .waiting } }
+
+    func upgrade(_ items: [BrewItem]) {
+        let new = items.filter { upgrades[$0.id] != .waiting && upgrades[$0.id] != .running }
+        guard !new.isEmpty else { return }
+        let isIdle = !isUpgrading
+        for item in new { upgrades[item.id] = .waiting }
+        upgradeQueue += new
+        if isIdle { Task { await runUpgrades() } }
+    }
+
+    private func runUpgrades() async {
+        let scanner = Scanner(excluded: excluded)
+        while !upgradeQueue.isEmpty {
+            let item = upgradeQueue.removeFirst()
+            // brew würde eine laufende App beenden, ungesicherte Arbeit wäre verloren.
+            if let name = runningApp(of: item) {
+                upgrades[item.id] = .failed(LocalText("\(name) läuft noch. Bitte erst beenden.", "\(name) is still running. Please quit it first."))
+                continue
+            }
+            upgrades[item.id] = .running
+            let failure = await scanner.upgrade(item)
+            upgrades[item.id] = failure.map(Upgrade.failed)
+        }
+        // Mit einem Paket aktualisiert brew oft auch andere. Deshalb zählt am Ende nur sein eigener Stand.
+        if let apps = result?.apps.map(\.app), let packages = await scanner.packages(apps), var new = result {
+            new.brew = packages.brew
+            new.brewInstalled = packages.installed
+            result = new
+            save(new)
+            let outdated = Set(packages.installed.filter(\.isOutdated).map(\.id))
+            upgrades = upgrades.filter { outdated.contains($0.key) || $0.value == .waiting || $0.value == .running }
+        }
+        await recheckChanged()
+    }
+
+    private func runningApp(of item: BrewItem) -> String? {
+        guard item.isCask else { return nil }
+        if item.token == "appmeister" { return "Appmeister" }
+        let paths = Set((result?.apps ?? []).filter { $0.app.caskToken == item.token }.map(\.app.path))
+        return NSWorkspace.shared.runningApplications.first { paths.contains($0.bundleURL?.path ?? "") }?.localizedName
     }
 
     // MARK: Auswertung
@@ -194,6 +286,13 @@ final class AppModel {
         } else {
             NSWorkspace.shared.openApplication(at: URL(filePath: report.app.path), configuration: .init())
         }
+    }
+
+    var hasStoreUpdates: Bool { reports(.updates).contains { $0.decisive?.source == .appStore } }
+
+    /// Apple bietet keine Schnittstelle, um Store-Updates zu starten. Auf dieser Seite steht „Alle aktualisieren“.
+    func openStoreUpdates() {
+        NSWorkspace.shared.open(URL(string: "macappstore://showUpdatesPage")!)
     }
 
     func openWebsite(_ report: AppReport) {
