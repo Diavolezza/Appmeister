@@ -24,6 +24,7 @@ struct MenuContent: View {
         }
         Button("Jetzt scannen") { model.startScan() }.disabled(model.isScanning)
         SettingsLink { Text("Einstellungen") }
+        HelpButton()
         Divider()
         Button("Beenden") { NSApp.terminate(nil) }
     }

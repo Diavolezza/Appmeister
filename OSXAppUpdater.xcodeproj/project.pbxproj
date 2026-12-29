@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		16F63EC1CA0FAD645A9CF71A /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CACAB105FA3ECD283BBAA93 /* HelpView.swift */; };
 		223DE558A8739B745D6CD12A /* MenuAndSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C5A66C753BD02BE9389407 /* MenuAndSettings.swift */; };
 		27FD502563844C47D41E7793 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 18EA215D4FCDFB7E6A6F262F /* Assets.xcassets */; };
 		5DEBF7A108731026BC379A1E /* UpdateCore in Frameworks */ = {isa = PBXBuildFile; productRef = 02982BEBDA8FF7E089CF6828 /* UpdateCore */; };
@@ -18,6 +19,7 @@
 /* Begin PBXFileReference section */
 		0C719E21A5E98959DCE8DD36 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		18EA215D4FCDFB7E6A6F262F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		1CACAB105FA3ECD283BBAA93 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		1CD3F4193537D41DA008B2DE /* OSXAppUpdaterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSXAppUpdaterApp.swift; sourceTree = "<group>"; };
 		926BB8936B56F7937ADFD7C8 /* OSXAppUpdater.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OSXAppUpdater.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A6411004E99D64B1435E79A9 /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Core; path = Core; sourceTree = SOURCE_ROOT; };
@@ -67,6 +69,7 @@
 			children = (
 				0C719E21A5E98959DCE8DD36 /* AppModel.swift */,
 				18EA215D4FCDFB7E6A6F262F /* Assets.xcassets */,
+				1CACAB105FA3ECD283BBAA93 /* HelpView.swift */,
 				B03767550BE70ECDA11374C5 /* MainView.swift */,
 				E3C5A66C753BD02BE9389407 /* MenuAndSettings.swift */,
 				1CD3F4193537D41DA008B2DE /* OSXAppUpdaterApp.swift */,
@@ -151,6 +154,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BC971B5A27F9526E113FD887 /* AppModel.swift in Sources */,
+				16F63EC1CA0FAD645A9CF71A /* HelpView.swift in Sources */,
 				E6C6B21636E6A539917A73D7 /* MainView.swift in Sources */,
 				223DE558A8739B745D6CD12A /* MenuAndSettings.swift in Sources */,
 				FA367DA0579D092B08AE4B19 /* OSXAppUpdaterApp.swift in Sources */,

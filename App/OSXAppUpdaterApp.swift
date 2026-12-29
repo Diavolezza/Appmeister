@@ -17,7 +17,15 @@ struct OSXAppUpdaterApp: App {
                     .keyboardShortcut("r")
                     .disabled(model.isScanning)
             }
+            CommandGroup(replacing: .help) {
+                HelpButton().keyboardShortcut("?")
+            }
         }
+
+        Window("OSXAppUpdater-Hilfe", id: "help") { HelpView() }
+            .defaultSize(width: 580, height: 800)
+            .commandsRemoved()
+            .defaultLaunchBehavior(.suppressed)
 
         MenuBarExtra {
             MenuContent().environment(model)
