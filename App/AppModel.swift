@@ -5,12 +5,11 @@ import UpdateCore
 import UserNotifications
 
 enum Filter: String, CaseIterable, Identifiable {
-    case updates, possible, current, uncheckable, ignored, all
+    case updates, current, uncheckable, ignored, all
     var id: Self { self }
     var title: String {
         switch self {
         case .updates: "Updates"
-        case .possible: "Zu prüfen"
         case .current: "Aktuell"
         case .uncheckable: "Nicht prüfbar"
         case .ignored: "Ausgenommen"
@@ -20,7 +19,6 @@ enum Filter: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .updates: "arrow.down.circle"
-        case .possible: "magnifyingglass.circle"
         case .current: "checkmark.circle"
         case .uncheckable: "questionmark.circle"
         case .ignored: "eye.slash"
@@ -113,7 +111,6 @@ final class AppModel {
             if isExcluded(report) { return filter == .ignored || filter == .all }
             return switch filter {
             case .updates: report.status == .update && !isIgnored(report)
-            case .possible: report.status == .possible && !isIgnored(report)
             case .current: report.status == .current || report.status == .system
             case .uncheckable: report.status == .uncheckable || report.status == .failed
             case .ignored: isIgnored(report)
@@ -121,6 +118,14 @@ final class AppModel {
             }
         }
     }
+
+    /// Nur der Homebrew-Katalog meldet eine neuere Version, oder es gibt eine Nachfolge-App. Zählt nicht als Update.
+    var possible: [AppReport] {
+        (result?.apps ?? []).filter { $0.status == .possible && !isIgnored($0) && !isExcluded($0) }
+    }
+
+    /// „Nicht prüfbar“ erscheint nur, wenn es solche Apps gibt.
+    var visibleFilters: [Filter] { Filter.allCases.filter { $0 != .uncheckable || !reports($0).isEmpty } }
 
     var brewItems: [BrewItem] { result?.brew ?? [] }
     var updateCount: Int { reports(.updates).count + brewItems.filter { !$0.pinned }.count }

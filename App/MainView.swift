@@ -6,8 +6,10 @@ struct MainView: View {
     @State private var filter: Filter? = .updates
     @State private var search = ""
 
-    private var reports: [AppReport] {
-        model.reports(filter ?? .updates).filter { search.isEmpty || $0.app.name.localizedCaseInsensitiveContains(search) }
+    private var reports: [AppReport] { found(model.reports(filter ?? .updates)) }
+    private var possible: [AppReport] { filter == .updates ? found(model.possible) : [] }
+    private func found(_ reports: [AppReport]) -> [AppReport] {
+        reports.filter { search.isEmpty || $0.app.name.localizedCaseInsensitiveContains(search) }
     }
     private var brew: [BrewItem] {
         guard filter == .updates || filter == .all else { return [] }
@@ -16,7 +18,7 @@ struct MainView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(Filter.allCases, selection: $filter) { item in
+            List(model.visibleFilters, selection: $filter) { item in
                 Label(item.title, systemImage: item.symbol).badge(model.count(item))
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190)
@@ -27,15 +29,13 @@ struct MainView: View {
                         .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
                         .padding(8).background(.yellow.opacity(0.2))
                 }
-                if filter == .possible, !reports.isEmpty {
-                    Text("Für diese Apps meldet nur der Homebrew-Katalog eine neuere Version. Bitte in der App selbst nach Updates suchen: Manche Hersteller verteilen neue Versionen erst nach und nach. Bietet die App nichts an, blendet „Version überspringen“ sie aus, bis eine andere Version gemeldet wird. Steht dort „Nachfolger“, gibt es eine eigenständige neue App. Ihre Webseite öffnet das Kontextmenü. Diese Apps zählen nicht in der Menüleiste.")
-                        .font(.callout).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                }
                 content
             }
             .navigationTitle((filter ?? .updates).title)
             .navigationSubtitle(subtitle)
+        }
+        .onChange(of: model.visibleFilters) { _, visible in
+            if let filter, !visible.contains(filter) { self.filter = .updates }
         }
         .searchable(text: $search, prompt: "App suchen")
         .toolbar {
@@ -57,7 +57,7 @@ struct MainView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if reports.isEmpty && brew.isEmpty {
+        if reports.isEmpty && brew.isEmpty && possible.isEmpty {
             if model.result == nil {
                 ContentUnavailableView("Der erste Scan läuft", systemImage: "arrow.clockwise")
             } else if !search.isEmpty {
@@ -68,9 +68,22 @@ struct MainView: View {
             }
         } else {
             List {
-                Section { ForEach(reports) { AppRow(report: $0) } }
+                if !reports.isEmpty {
+                    Section { ForEach(reports) { AppRow(report: $0) } }
+                } else if filter == .updates, brew.isEmpty, search.isEmpty {
+                    Label("Keine sicheren Updates gefunden", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+                }
                 if !brew.isEmpty {
                     Section("Homebrew-Pakete") { ForEach(brew) { BrewRow(item: $0) } }
+                }
+                if !possible.isEmpty {
+                    Section {
+                        ForEach(possible) { AppRow(report: $0) }
+                        Text("Bitte in der App selbst nach Updates suchen. Bietet sie nichts an, hilft „Version überspringen“. Diese Apps zählen nicht in der Menüleiste.")
+                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    } header: {
+                        Text("Möglicherweise neuer")
+                    }
                 }
             }
         }
