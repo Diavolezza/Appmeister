@@ -153,3 +153,10 @@ private let casks = """
     #expect(try source.version(in: xml) == "6.11.1.1.9")
     #expect(AdobeVersion.creativeCloud(database: "/gibt/es/nicht.db") == nil)
 }
+
+@Test func discordUsesNewestCopy() {
+    let base = "/Users/x/Library/Application Support/discord/"
+    #expect(AppInventory.discordVersion(paths: ["/Applications/Discord.app", base + "phoenix-2.0.102170/Discord.app",
+                                                base + "app-0.0.99/Discord.app", base + "app-0.0.429/launcher/Discord.app"]) == "0.0.429")
+    #expect(AppInventory.discordVersion(paths: ["/Applications/Discord.app"]) == nil)
+}

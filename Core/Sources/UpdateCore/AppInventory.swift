@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 public enum AppInventory {
     /// Mitgelieferte Hilfsprogramme, die mit ihrer Haupt-App aktualisiert werden
@@ -50,6 +50,8 @@ public enum AppInventory {
         switch bundleID {
         case "Cisco-Systems.Spark": use(webexVersion(), in: &app)
         case "com.adobe.acc.AdobeCreativeCloud": use(AdobeVersion.creativeCloud(), in: &app)
+        case "com.hnc.Discord":
+            use(discordVersion(paths: NSWorkspace.shared.urlsForApplications(withBundleIdentifier: bundleID).map(\.path)), in: &app)
         default: break
         }
         app.hasStoreReceipt = fm.fileExists(atPath: path + "/Contents/_MASReceipt/receipt")
@@ -66,6 +68,14 @@ public enum AppInventory {
     /// Webex lädt Updates in den Benutzerordner und startet sie von dort. Im Programme-Ordner bleibt die alte Version liegen.
     static func webexVersion(file: String = NSHomeDirectory() + "/Library/Application Support/Cisco Spark/version.txt") -> String? {
         try? String(contentsOfFile: file, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Discord startet Updates aus "discord/app-0.0.429" im Benutzerordner. macOS schützt den Ordner vor anderen Apps,
+    /// kennt aber die Pfade der Kopien, und die enthalten die Version.
+    static func discordVersion(paths: [String]) -> String? {
+        paths.compactMap { $0.firstMatch(of: /\/discord\/app-([0-9.]+)\//).map { String($0.1) } }
+            .compactMap { text in AppVersion(text).map { (text, $0) } }
+            .max { $0.1 < $1.1 }?.0
     }
 
     /// Übernimmt die tatsächlich laufende Version, wenn sie neuer ist als die im Info.plist.
