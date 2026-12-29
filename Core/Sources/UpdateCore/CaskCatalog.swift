@@ -23,7 +23,7 @@ struct CaskCatalog: Sendable {
 
     init(json: Data) throws {
         guard let list = try JSONSerialization.jsonObject(with: json) as? [[String: Any]] else {
-            throw SourceError("Cask-Katalog nicht lesbar")
+            throw SourceError("Cask-Katalog nicht lesbar", "Cask catalog not readable")
         }
         entries = list.compactMap(Self.entry)
         var index: [String: [Int]] = [:]
@@ -68,7 +68,7 @@ struct CaskCatalog: Sendable {
                   let latest = entry.version.split(separator: ",").first.map(String.init),
                   let new = AppVersion(latest), new.components[0] > old.components[0] else { continue }
             var result = Finding(source: .caskCatalog, confidence: .medium, latest: latest,
-                                 note: "Eigenständige neue App. Die installierte bleibt daneben bestehen.", link: entry.homepage)
+                                 note: LocalText("Eigenständige neue App. Die installierte bleibt daneben bestehen.", "Separate new app. The installed one stays alongside it."), link: entry.homepage)
             result.isSuccessor = true
             return result
         }
@@ -80,10 +80,10 @@ struct CaskCatalog: Sendable {
               let newer = VersionCheck.caskIsNewer(cask: entry.version, version: app.version, build: app.build) else { return nil }
         let latest = entry.version.split(separator: ",").first.map(String.init) ?? entry.version
         var result = Finding(source: .caskCatalog, confidence: confidence, latest: latest, isNewer: newer, link: entry.homepage)
-        if confidence == .low { result.note = "Nur über den Namen zugeordnet (\(entry.token))" }
+        if confidence == .low { result.note = LocalText("Nur über den Namen zugeordnet (\(entry.token))", "Matched by name only (\(entry.token))") }
         if !newer, let l = AppVersion(latest), let v = app.version.flatMap({ AppVersion($0) }), v > l,
            v.components.count <= l.components.count {
-            result.note = "Der Katalog ist älter als die installierte Version"
+            result.note = LocalText("Der Katalog ist älter als die installierte Version", "The catalog is older than the installed version")
         }
         return result
     }

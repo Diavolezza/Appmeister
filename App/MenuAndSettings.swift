@@ -1,4 +1,5 @@
 import SwiftUI
+import UpdateCore
 
 struct MenuContent: View {
     @Environment(AppModel.self) private var model
@@ -7,26 +8,26 @@ struct MenuContent: View {
     var body: some View {
         let updates = model.reports(.updates)
         if model.isScanning {
-            Text("Scan läuft")
+            Text(t("Scan läuft", "Scanning"))
         } else if model.updateCount == 0 {
-            Text(model.result == nil ? "Noch kein Scan" : "Keine Updates gefunden")
+            Text(model.result == nil ? t("Noch kein Scan", "No scan yet") : t("Keine Updates gefunden", "No updates found"))
         }
         ForEach(updates.prefix(12)) { report in
             Button("\(report.app.name) \(report.decisive?.latest ?? "")") { model.open(report) }
         }
         if model.updateCount > min(updates.count, 12) {
-            Text("Weitere im Fenster: \(model.updateCount - min(updates.count, 12))")
+            Text(t("Weitere im Fenster: \(model.updateCount - min(updates.count, 12))", "More in the window: \(model.updateCount - min(updates.count, 12))"))
         }
         Divider()
-        Button("Fenster öffnen") {
+        Button(t("Fenster öffnen", "Open Window")) {
             openWindow(id: "main")
             NSApp.activate()
         }
-        Button("Jetzt scannen") { model.startScan() }.disabled(model.isScanning)
-        SettingsLink { Text("Einstellungen") }
+        Button(t("Jetzt scannen", "Scan Now")) { model.startScan() }.disabled(model.isScanning)
+        SettingsLink { Text(t("Einstellungen", "Settings")) }
         HelpButton()
         Divider()
-        Button("Beenden") { NSApp.terminate(nil) }
+        Button(t("Beenden", "Quit")) { NSApp.terminate(nil) }
     }
 }
 
@@ -35,20 +36,30 @@ struct SettingsView: View {
 
     var body: some View {
         @Bindable var model = model
+        @Bindable var localization = Localization.shared
         Form {
             Section {
-                Toggle("Einmal am Tag scannen", isOn: $model.dailyScan)
-                Picker("Ab", selection: $model.scanHour) {
-                    ForEach(0..<24, id: \.self) { Text("\($0) Uhr").tag($0) }
+                Picker(t("Sprache", "Language"), selection: $localization.choice) {
+                    Text(t("Wie im System", "Same as system")).tag(Language?.none)
+                    Text(verbatim: "Deutsch").tag(Language?.some(.de))
+                    Text(verbatim: "English").tag(Language?.some(.en))
+                }
+            } footer: {
+                Text(t("Die Standardmenüs von macOS wechseln erst nach einem Neustart der App.", "The standard macOS menus change after you restart the app."))
+            }
+            Section {
+                Toggle(t("Einmal am Tag scannen", "Scan once a day"), isOn: $model.dailyScan)
+                Picker(t("Ab", "From"), selection: $model.scanHour) {
+                    ForEach(0..<24, id: \.self) { Text(t("\($0) Uhr", "\($0):00")).tag($0) }
                 }
                 .disabled(!model.dailyScan)
             } footer: {
-                Text("Der Scan läuft nur, solange die App geöffnet ist. Das Fenster darf dabei geschlossen sein.")
+                Text(t("Der Scan läuft nur, solange die App geöffnet ist. Das Fenster darf dabei geschlossen sein.", "Scans run only while the app is open. The window may be closed."))
             }
             Section {
-                Toggle("Beim Anmelden starten", isOn: $model.startsAtLogin)
+                Toggle(t("Beim Anmelden starten", "Open at login"), isOn: $model.startsAtLogin)
                 if let error = model.loginItemError { Text(error).foregroundStyle(.red) }
-                Button("Mitteilungen erlauben") { Task { await model.requestNotifications() } }
+                Button(t("Mitteilungen erlauben", "Allow notifications")) { Task { await model.requestNotifications() } }
             }
         }
         .formStyle(.grouped)

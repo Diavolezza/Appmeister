@@ -12,7 +12,7 @@ public struct Scanner: Sendable {
 
     public func scan(progress: @escaping @Sendable (Double) async -> Void = { _ in }) async -> ScanResult {
         let apps = AppInventory.scan()
-        var warnings: [String] = []
+        var warnings: [LocalText] = []
 
         async let catalogTask = Result.capture { try await CaskCatalog.load() }
         async let brewTask = Result.capture {
@@ -24,8 +24,8 @@ public struct Scanner: Sendable {
             return try await Homebrew.installed(brew: brew)
         }
         let catalogResult = await catalogTask, brewResult = await brewTask, installedResult = await installedTask
-        if case .failure(let error) = catalogResult { warnings.append("Cask-Katalog nicht erreichbar: \(error)") }
-        if case .failure(let error) = brewResult { warnings.append("Homebrew nicht abfragbar: \(error)") }
+        if case .failure(let error) = catalogResult { warnings.append(LocalText("Cask-Katalog nicht erreichbar: \(error)", "Cask catalog not reachable: \(error.text.en)")) }
+        if case .failure(let error) = brewResult { warnings.append(LocalText("Homebrew nicht abfragbar: \(error)", "Homebrew could not be queried: \(error.text.en)")) }
         await progress(0.3)
 
         let catalog = try? catalogResult.get()
@@ -77,7 +77,7 @@ public struct Scanner: Sendable {
                 if let hit = catalog.check(app) { findings.append(hit) }
                 if let hit = catalog.successor(of: app, installedFiles: installedFiles) { findings.append(hit) }
             } else if findings.isEmpty {
-                findings.append(Finding(source: .caskCatalog, confidence: .low, error: "Cask-Katalog nicht erreichbar"))
+                findings.append(Finding(source: .caskCatalog, confidence: .low, error: LocalText("Cask-Katalog nicht erreichbar", "Cask catalog not reachable")))
             }
         }
         return AppReport(app: app, findings: findings)
@@ -88,7 +88,7 @@ public struct Scanner: Sendable {
     static func homebrew(_ app: InstalledApp, token: String, outdated: Result<[BrewItem], SourceError>) -> Finding {
         switch outdated {
         case .failure(let error):
-            return Finding(source: .homebrew, confidence: .low, error: "\(error)")
+            return Finding(source: .homebrew, confidence: .low, error: error.text)
         case .success(let items):
             guard let item = items.first(where: { $0.isCask && $0.name.split(separator: "/").last.map(String.init) == token }) else {
                 return Finding(source: .homebrew, confidence: .high, latest: app.version)

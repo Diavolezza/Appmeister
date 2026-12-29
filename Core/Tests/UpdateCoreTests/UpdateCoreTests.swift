@@ -219,3 +219,9 @@ private let casks = """
     #expect(ScanResult.isIncomplete([good, good], catalogLoaded: false))
     #expect(!ScanResult.isIncomplete([good, good, bad], catalogLoaded: true))
 }
+
+@Test func localTextReadsOldResults() throws {
+    let decoder = JSONDecoder()
+    #expect(try decoder.decode([LocalText].self, from: Data(#"["Alt", {"de": "Ja", "en": "Yes"}]"#.utf8)) == [LocalText("Alt", "Alt"), LocalText("Ja", "Yes")])
+    #expect(LocalText("Ja", "Yes")[.en] == "Yes")
+}

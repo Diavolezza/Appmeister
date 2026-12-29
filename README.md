@@ -1,65 +1,68 @@
 # OSXAppUpdater
 
-Native macOS-App, die für alle Apps im Programme-Ordner anzeigt, ob es ein Update gibt. Sie installiert nichts. Aus der Liste heraus lässt sich die jeweilige App starten oder ihre Seite im App Store öffnen.
+[Deutsch](README.de.md)
+
+Native macOS app that shows which of the apps in your Applications folder have updates. It installs nothing. From the list you can launch the app in question or open its App Store page.
 
 ## Installation
 
-Unter [Releases](https://github.com/Diavolezza/OSXAppUpdater/releases/latest) die ZIP-Datei laden, entpacken und `OSXAppUpdater.app` in den Programme-Ordner ziehen. Die App ist mit einer Developer ID signiert und von Apple beglaubigt. Voraussetzung ist macOS 15 oder neuer.
+Download the ZIP file from [Releases](https://github.com/Diavolezza/OSXAppUpdater/releases/latest), unpack it and drag `OSXAppUpdater.app` into the Applications folder. The app is signed with a Developer ID and notarized by Apple. It requires macOS 15 or later.
 
-## Funktionen
+Or with Homebrew:
 
-- Scan von Hand oder einmal am Tag ab einer einstellbaren Uhrzeit
-- Symbol in der Menüleiste mit der Zahl der Updates, Mitteilung über neue Updates nach dem täglichen Scan
-- Zu jedem Treffer stehen die Quelle und die Verlässlichkeit (sicher, wahrscheinlich, unsicher)
-- Weichen die Quellen voneinander ab, zeigt ein Klick auf den Pfeil links alle Angaben
-- Apps ohne Update-Quelle erscheinen unter „Nicht prüfbar“. Der Eintrag fehlt, solange es keine solchen Apps gibt
-- Eine gemeldete Version lässt sich über das Menü „…“ überspringen, bis die nächste erscheint
-- Eine App lässt sich von der Prüfung ausnehmen, solange die installierte Version gleich bleibt
-- Veraltete Homebrew-Formeln und Casks mit kopierbarem Befehl, dazu eine Liste aller installierten Pakete
+```bash
+brew install --cask diavolezza/tap/osxappupdater
+```
 
-## Quellen
+## Features
 
-Antworten mehrere Quellen, gilt die oberste.
+- Scan manually or once a day from a time you choose
+- Menu bar icon with the number of updates, notification about new updates after the daily scan
+- Every result shows its source and reliability (certain, likely, uncertain)
+- If sources disagree, a click on the arrow on the left shows all of them
+- Apps without an update source appear under “Can’t Check”. The entry is hidden while there are none
+- Skip a reported version until the next one appears
+- Exclude an app from checking as long as the installed version stays the same
+- Outdated Homebrew formulae and casks with a command to copy, plus a list of all installed packages
+- German and English interface, selectable in Settings
 
-| Quelle | Erkennung | Verlässlichkeit |
+## Sources
+
+If several sources answer, the topmost one counts.
+
+| Source | Detection | Reliability |
 |---|---|---|
-| App Store | Store-Beleg in der App, Abfrage bei Apple und auf der Store-Seite | sicher |
-| Homebrew | App liegt im Caskroom, `brew outdated --greedy` | sicher |
-| Sparkle | `SUFeedURL`, ohne Betaversionen | sicher |
-| Electron | `app-update.yml` in der App | sicher |
-| GitHub | feste Zuordnung in `FeedSources.swift` | sicher |
-| Hersteller | Versionsangabe auf einer Webseite, je App in `VendorSource.swift` eingetragen | sicher oder wahrscheinlich |
-| Homebrew-Katalog | Kennung und Name im öffentlichen Homebrew-Katalog, auch für Apps ohne Homebrew | wahrscheinlich oder unsicher |
+| App Store | Store receipt in the app, lookup at Apple and on the store page | certain |
+| Homebrew | App is in the Caskroom, `brew outdated --greedy` | certain |
+| Sparkle | `SUFeedURL`, without beta versions | certain |
+| Electron | `app-update.yml` in the app | certain |
+| GitHub | fixed mapping in `FeedSources.swift` | certain |
+| Vendor | version on a web page, listed per app in `VendorSource.swift` | certain or likely |
+| Homebrew catalog | identifier and name in the public Homebrew catalog, also for apps installed without Homebrew | likely or uncertain |
 
-## Grenzen
+## Limits
 
-- Meldet nur der Homebrew-Katalog eine neuere Version, steht die App bei den Updates im Abschnitt „Möglicherweise neuer“ und zählt nicht als Update. Ist sie nach sieben Tagen noch nicht aktuell, zählt sie mit. Manche Hersteller verteilen neue Versionen erst nach und nach. „Version überspringen“ blendet eine App dort aus, bis eine andere Version gemeldet wird. Dort stehen auch Hinweise auf eigenständige Nachfolger wie SilentKnight 3.
-- Der Homebrew-Katalog ist manchmal älter als die installierte Version. Die App meldet dann kein Update und schreibt einen Hinweis dazu.
-- Für Keynote, Numbers und Pages bis Version 14 zeigt die App die neuen Store-Apps an, weil die alten nicht mehr im Store stehen. Ist die neue App schon installiert, gilt die alte nicht mehr als Update.
-- Safari wird mit macOS aktualisiert und nicht geprüft.
-- Der tägliche Scan braucht die laufende App. In den Einstellungen gibt es dafür „Beim Anmelden starten“.
-- Ohne Internet bleibt das vorige Ergebnis stehen. Der tägliche Scan wird dann alle 30 Minuten wiederholt.
-- `brew outdated` frischt bei Bedarf den Paketindex von Homebrew auf. Pakete werden nicht verändert.
-- Bei Webex, Discord und Creative Cloud steht im Programme-Ordner nach einem Update oft noch die alte Versionsnummer. Die App ermittelt deshalb die laufende Version.
+- If only the Homebrew catalog reports a newer version, the app is listed under “Possibly newer” and does not count as an update. Some vendors roll out new versions gradually. If the app is still not up to date after seven days, it counts. Separate successor apps such as SilentKnight 3 are listed there too.
+- The Homebrew catalog is sometimes older than the installed version. In that case no update is reported and a note is shown.
+- For Keynote, Numbers and Pages up to version 14, the new store apps are shown because the old ones are no longer in the store.
+- Safari is updated with macOS and is not checked.
+- The daily scan needs the app to be running. Settings has an “Open at login” option for this.
+- Without internet, the previous result stays. The daily scan is then repeated every 30 minutes.
+- `brew outdated` refreshes the Homebrew package index if needed. Packages are not changed.
+- After an update, Webex, Discord and Creative Cloud often still have the old version number in the Applications folder. The app reads the version that is actually running.
 
-## Bauen
+## Building
 
-Voraussetzungen: macOS 15 oder neuer, Xcode mit Swift 6 und [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Requirements: macOS 15 or later, Xcode with Swift 6 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
 xcodegen generate
-xcodebuild -project OSXAppUpdater.xcodeproj -scheme OSXAppUpdater -configuration Release -derivedDataPath build build
-```
-
-Bauen, nach „Programme“ kopieren und starten:
-
-```bash
 tools/install.sh
 ```
 
-Eine beglaubigte Version für die Weitergabe baut `tools/release.sh`. Dafür muss Xcode mit einem Entwicklerkonto angemeldet sein.
+`tools/install.sh` builds the app, copies it to the Applications folder and launches it. `tools/release.sh` builds a notarized version for distribution. This requires Xcode to be signed in with a developer account.
 
-Die Erkennung liegt im Swift-Paket `Core` und läuft auch ohne Oberfläche:
+Detection lives in the Swift package `Core` and also runs without the interface:
 
 ```bash
 cd Core
@@ -67,6 +70,6 @@ swift test
 swift run appscan
 ```
 
-## Lizenz
+## License
 
 [MIT](LICENSE)

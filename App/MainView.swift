@@ -29,12 +29,12 @@ struct MainView: View {
         } detail: {
             VStack(spacing: 0) {
                 if let failure = model.lastFailure {
-                    Label("Der Scan um \(failure.formatted(date: .omitted, time: .shortened)) Uhr ist fehlgeschlagen, vermutlich ohne Internet. Angezeigt wird das vorige Ergebnis.", systemImage: "wifi.exclamationmark")
+                    Label(t("Der Scan um \(time(failure)) Uhr ist fehlgeschlagen, vermutlich ohne Internet. Angezeigt wird das vorige Ergebnis.", "The scan at \(time(failure)) failed, probably because there was no internet connection. The previous result is shown."), systemImage: "wifi.exclamationmark")
                         .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
                         .padding(8).background(.yellow.opacity(0.2))
                 }
                 ForEach(model.result?.warnings ?? [], id: \.self) { warning in
-                    Label(warning, systemImage: "exclamationmark.triangle")
+                    Label(t(warning), systemImage: "exclamationmark.triangle")
                         .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
                         .padding(8).background(.yellow.opacity(0.2))
                 }
@@ -46,33 +46,37 @@ struct MainView: View {
         .onChange(of: model.visibleFilters) { _, visible in
             if let filter, !visible.contains(filter) { self.filter = .updates }
         }
-        .searchable(text: $search, prompt: filter == .homebrew ? "Paket suchen" : "App suchen")
+        .searchable(text: $search, prompt: filter == .homebrew ? t("Paket suchen", "Search packages") : t("App suchen", "Search apps"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 if model.isScanning {
                     ProgressView(value: model.progress).frame(width: 90).padding(.horizontal, 6)
                 } else {
-                    Button("Scannen", systemImage: "arrow.clockwise") { model.startScan() }
-                        .help("Alle Quellen abfragen")
+                    Button(t("Scannen", "Scan"), systemImage: "arrow.clockwise") { model.startScan() }
+                        .help(t("Alle Quellen abfragen", "Check all sources"))
                 }
             }
         }
     }
 
+    private func time(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Localization.shared.locale))
+    }
+
     private var subtitle: String {
-        if model.isScanning { return "Scan läuft" }
+        if model.isScanning { return t("Scan läuft", "Scanning") }
         guard let date = model.result?.date else { return "" }
-        return "Letzter Scan: " + date.formatted(date: .abbreviated, time: .shortened)
+        return t("Letzter Scan: ", "Last scan: ") + date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Localization.shared.locale))
     }
 
     @ViewBuilder private var content: some View {
         if reports.isEmpty && brew.isEmpty && possible.isEmpty {
             if model.result == nil {
-                ContentUnavailableView("Der erste Scan läuft", systemImage: "arrow.clockwise")
+                ContentUnavailableView(t("Der erste Scan läuft", "First scan in progress"), systemImage: "arrow.clockwise")
             } else if !search.isEmpty {
                 ContentUnavailableView.search(text: search)
             } else {
-                ContentUnavailableView(filter == .updates ? "Keine Updates gefunden" : "Keine Einträge",
+                ContentUnavailableView(filter == .updates ? t("Keine Updates gefunden", "No updates found") : t("Keine Einträge", "No entries"),
                                        systemImage: filter == .updates ? "checkmark.circle" : "tray")
             }
         } else if filter == .homebrew {
@@ -82,18 +86,18 @@ struct MainView: View {
                 if !reports.isEmpty {
                     Section { ForEach(reports) { AppRow(report: $0) } }
                 } else if filter == .updates, brew.isEmpty, search.isEmpty {
-                    Label("Keine sicheren Updates gefunden", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+                    Label(t("Keine sicheren Updates gefunden", "No confirmed updates found"), systemImage: "checkmark.circle").foregroundStyle(.secondary)
                 }
                 if !brew.isEmpty {
-                    Section("Homebrew-Pakete") { ForEach(brew) { BrewRow(item: $0) } }
+                    Section(t("Homebrew-Pakete", "Homebrew packages")) { ForEach(brew) { BrewRow(item: $0) } }
                 }
                 if !possible.isEmpty {
                     Section {
                         ForEach(possible) { AppRow(report: $0) }
-                        Text("Bitte in der App selbst nach Updates suchen. Bietet sie nichts an, hilft „Version überspringen“. Diese Apps zählen erst nach sieben Tagen als Update.")
+                        Text(t("Bitte in der App selbst nach Updates suchen. Bietet sie nichts an, hilft „Version überspringen“. Diese Apps zählen erst nach sieben Tagen als Update.", "Please check for updates in the app itself. If it offers none, use “Skip Version”. These apps count as updates only after seven days."))
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     } header: {
-                        Text("Möglicherweise neuer")
+                        Text(t("Möglicherweise neuer", "Possibly newer"))
                     }
                 }
             }
@@ -107,14 +111,14 @@ extension MainView {
             let outdated = brew.filter(\.isOutdated)
             Section("Updates") {
                 if outdated.isEmpty {
-                    Label("Alle Pakete sind aktuell", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+                    Label(t("Alle Pakete sind aktuell", "All packages are up to date"), systemImage: "checkmark.circle").foregroundStyle(.secondary)
                 }
                 ForEach(outdated) { BrewRow(item: $0) }
             }
             ForEach([true, false], id: \.self) { isCask in
                 let items = brew.filter { $0.isCask == isCask && !$0.isOutdated }
                 if !items.isEmpty {
-                    Section(isCask ? "Casks (\(items.count))" : "Formeln (\(items.count))") {
+                    Section(isCask ? "Casks (\(items.count))" : t("Formeln (\(items.count))", "Formulae (\(items.count))")) {
                         ForEach(items) { item in
                             LabeledContent(item.name) { Text(item.installed.split(separator: ",").first.map(String.init) ?? "").monospacedDigit() }
                                 .textSelection(.enabled)
@@ -138,7 +142,7 @@ struct AppRow: View {
                     Image(systemName: "chevron.right").rotationEffect(.degrees(expanded ? 90 : 0)).frame(width: 14)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(expanded ? "Quellen ausblenden" : "Quellen anzeigen")
+                .accessibilityLabel(expanded ? t("Quellen ausblenden", "Hide sources") : t("Quellen anzeigen", "Show sources"))
                 Image(nsImage: NSWorkspace.shared.icon(forFile: report.app.path)).resizable().frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(report.app.name).fontWeight(.medium)
@@ -150,13 +154,13 @@ struct AppRow: View {
                 }
                 Spacer(minLength: 24)
                 if report.status == .possible, !model.isIgnored(report), !model.isExcluded(report) {
-                    Button("Version überspringen") { model.toggleIgnore(report) }
-                        .help("Ausblenden, bis eine andere Version gemeldet wird")
+                    Button(t("Version überspringen", "Skip Version")) { model.toggleIgnore(report) }
+                        .help(t("Ausblenden, bis eine andere Version gemeldet wird", "Hide until a different version is reported"))
                 }
-                Button(report.decisive?.source == .appStore ? "App Store" : "Öffnen") { model.open(report) }
-                    .help(report.decisive?.source == .appStore ? "Im App Store zeigen" : "App starten und dort aktualisieren")
+                Button(report.decisive?.source == .appStore ? "App Store" : t("Öffnen", "Open")) { model.open(report) }
+                    .help(report.decisive?.source == .appStore ? t("Im App Store zeigen", "Show in the App Store") : t("App starten und dort aktualisieren", "Launch the app and update it there"))
                 Menu { actions } label: { Image(systemName: "ellipsis") }
-                    .menuIndicator(.hidden).fixedSize().accessibilityLabel("Weitere Aktionen")
+                    .menuIndicator(.hidden).fixedSize().accessibilityLabel(t("Weitere Aktionen", "More actions"))
             }
             if expanded, !model.isExcluded(report) { SourceList(report: report).padding(.leading, 66) }
         }
@@ -165,35 +169,35 @@ struct AppRow: View {
     }
 
     @ViewBuilder private var actions: some View {
-        Button("App öffnen") { NSWorkspace.shared.open(URL(filePath: report.app.path)) }
-        if model.website(report) != nil { Button("Webseite öffnen") { model.openWebsite(report) } }
-        Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: report.app.path)]) }
+        Button(t("App öffnen", "Open App")) { NSWorkspace.shared.open(URL(filePath: report.app.path)) }
+        if model.website(report) != nil { Button(t("Webseite öffnen", "Open Website")) { model.openWebsite(report) } }
+        Button(t("Im Finder zeigen", "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: report.app.path)]) }
         if report.status != .system {
             Divider()
             if [.update, .possible].contains(report.status), !model.isExcluded(report) {
-                Button(model.isIgnored(report) ? "Version \(report.headline?.latest ?? "") nicht mehr überspringen" : "Version \(report.headline?.latest ?? "") überspringen") {
+                Button(model.isIgnored(report) ? t("Version \(report.headline?.latest ?? "") nicht mehr überspringen", "Stop Skipping Version \(report.headline?.latest ?? "")") : t("Version \(report.headline?.latest ?? "") überspringen", "Skip Version \(report.headline?.latest ?? "")")) {
                     model.toggleIgnore(report)
                 }
             }
-            Button(model.isExcluded(report) ? "Wieder prüfen" : "Nicht prüfen, solange \(report.app.version ?? "diese Version") installiert ist") {
+            Button(model.isExcluded(report) ? t("Wieder prüfen", "Check Again") : t("Nicht prüfen, solange \(report.app.version ?? "diese Version") installiert ist", "Don\'t Check While \(report.app.version ?? "This Version") Is Installed")) {
                 model.toggleExclude(report)
             }
         }
     }
 
     private var versionLine: Text {
-        let installed = report.app.version ?? "unbekannt"
-        if model.isExcluded(report) { return Text("\(installed), wird in dieser Version nicht geprüft") }
+        let installed = report.app.version ?? t("unbekannt", "unknown")
+        if model.isExcluded(report) { return Text(t("\(installed), wird in dieser Version nicht geprüft", "\(installed), not checked in this version")) }
         switch report.status {
-        case .update: return Text("\(installed) → \(report.decisive?.latest ?? "neuer")")
+        case .update: return Text(t("\(installed) → \(report.decisive?.latest ?? "neuer")", "\(installed) → \(report.decisive?.latest ?? "newer")"))
         case .possible where report.headline?.isSuccessor == true:
-            return Text("\(installed), Nachfolger \(report.headline?.latest ?? "") als eigene App verfügbar")
-        case .possible where model.isUpdate(report): return Text("\(installed) → \(report.decisive?.latest ?? "neuer")")
-        case .possible: return Text("\(installed), gemeldet: \(report.decisive?.latest ?? "neuere Version")")
+            return Text(t("\(installed), Nachfolger \(report.headline?.latest ?? "") als eigene App verfügbar", "\(installed), successor \(report.headline?.latest ?? "") available as a separate app"))
+        case .possible where model.isUpdate(report): return Text(t("\(installed) → \(report.decisive?.latest ?? "neuer")", "\(installed) → \(report.decisive?.latest ?? "newer")"))
+        case .possible: return Text(t("\(installed), gemeldet: \(report.decisive?.latest ?? "neuere Version")", "\(installed), reported: \(report.decisive?.latest ?? "newer version")"))
         case .current: return Text(installed)
-        case .system: return Text("\(installed), wird mit macOS aktualisiert")
-        case .uncheckable: return Text("\(installed), keine Update-Quelle bekannt")
-        case .failed: return Text("\(installed), Abfrage fehlgeschlagen")
+        case .system: return Text(t("\(installed), wird mit macOS aktualisiert", "\(installed), updated with macOS"))
+        case .uncheckable: return Text(t("\(installed), keine Update-Quelle bekannt", "\(installed), no update source known"))
+        case .failed: return Text(t("\(installed), Abfrage fehlgeschlagen", "\(installed), check failed"))
         }
     }
 }
@@ -202,7 +206,7 @@ struct AppRow: View {
 struct SourceLabel: View {
     let finding: Finding
     var body: some View {
-        Text("Quelle: " + finding.source.label + (finding.confidence == .high ? "" : ", " + finding.confidence.label))
+        Text(t("Quelle: ", "Source: ") + t(finding.source.label) + (finding.confidence == .high ? "" : ", " + t(finding.confidence.label)))
             .foregroundStyle(.secondary).lineLimit(1)
     }
 }
@@ -211,14 +215,14 @@ struct SourceList: View {
     let report: AppReport
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if report.findings.isEmpty { Text("Keine Quelle gefunden. Bitte in der App selbst nachsehen.") }
+            if report.findings.isEmpty { Text(t("Keine Quelle gefunden. Bitte in der App selbst nachsehen.", "No source found. Please check in the app itself.")) }
             ForEach(report.findings, id: \.self) { finding in
                 HStack(alignment: .firstTextBaseline) {
-                    Text(finding.source.label).frame(width: 120, alignment: .leading)
+                    Text(t(finding.source.label)).frame(width: 120, alignment: .leading)
                     if let error = finding.error {
-                        Text(error).foregroundStyle(.orange)
+                        Text(t(error)).foregroundStyle(.orange)
                     } else {
-                        Text("\(finding.latest ?? "unbekannt") (\(finding.confidence.label))\(finding.note.map { ". " + $0 } ?? "")")
+                        Text("\(finding.latest ?? t("unbekannt", "unknown")) (\(t(finding.confidence.label)))\(finding.note.map { ". " + t($0) } ?? "")")
                     }
                 }
             }
@@ -236,11 +240,11 @@ struct BrewRow: View {
             Image(systemName: "mug").frame(width: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).fontWeight(.medium)
-                Text("\(item.installed) → \(item.latest)\(item.pinned ? ", angeheftet" : "")").font(.callout).foregroundStyle(.secondary)
+                Text("\(item.installed) → \(item.latest)\(item.pinned ? t(", angeheftet", ", pinned") : "")").font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
-            Text(item.isCask ? "Cask" : "Formel").font(.caption).foregroundStyle(.secondary)
-            Button("Befehl kopieren", systemImage: "doc.on.doc") {
+            Text(item.isCask ? "Cask" : t("Formel", "Formula")).font(.caption).foregroundStyle(.secondary)
+            Button(t("Befehl kopieren", "Copy Command"), systemImage: "doc.on.doc") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(command, forType: .string)
             }

@@ -14,22 +14,22 @@ enum FusionSource {
 
     static func check(_ app: InstalledApp) async -> Finding {
         do {
-            guard let installed = app.build.flatMap({ Int($0) }) else { throw SourceError("Installierter Build unbekannt") }
+            guard let installed = app.build.flatMap({ Int($0) }) else { throw SourceError("Installierter Build unbekannt", "Installed build unknown") }
             // Jede Versionsseite verlinkt auch die neueren Versionen.
             guard let newest = newestVersion(in: try await page(base + "26H2.html")) else {
-                throw SourceError("Keine Version auf der Seite von Broadcom gefunden")
+                throw SourceError("Keine Version auf der Seite von Broadcom gefunden", "No version found on the Broadcom page")
             }
             var releases: [Release] = []
             for link in releaseNotes(in: try await page(base + newest + "/release-notes.html")) {
                 if let release = release(in: try await page(link)) { releases.append(release) }
             }
             guard let latest = releases.max(by: { $0.build < $1.build }) else {
-                throw SourceError("Keine Build-Nummer in den Versionshinweisen gefunden")
+                throw SourceError("Keine Build-Nummer in den Versionshinweisen gefunden", "No build number found in the release notes")
             }
             return Finding(source: .vendor, confidence: .high, latest: latest.name, isNewer: latest.build > installed,
-                           note: "Verglichen über die Build-Nummer \(latest.build)", link: host + base + newest + "/release-notes.html")
+                           note: LocalText("Verglichen über die Build-Nummer \(latest.build)", "Compared by build number \(latest.build)"), link: host + base + newest + "/release-notes.html")
         } catch {
-            return Finding(source: .vendor, confidence: .low, error: "\(error)")
+            return Finding(source: .vendor, confidence: .low, error: SourceError.text(of: error))
         }
     }
 

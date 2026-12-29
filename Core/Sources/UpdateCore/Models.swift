@@ -3,15 +3,15 @@ import Foundation
 public enum UpdateSource: String, Codable, Sendable, CaseIterable {
     case appStore, homebrew, sparkle, electron, github, vendor, caskCatalog
 
-    public var label: String {
+    public var label: LocalText {
         switch self {
         case .appStore: "App Store"
         case .homebrew: "Homebrew"
         case .sparkle: "Sparkle"
         case .electron: "Electron"
         case .github: "GitHub"
-        case .vendor: "Hersteller"
-        case .caskCatalog: "Homebrew-Katalog"
+        case .vendor: LocalText("Hersteller", "Vendor")
+        case .caskCatalog: LocalText("Homebrew-Katalog", "Homebrew catalog")
         }
     }
 }
@@ -19,11 +19,11 @@ public enum UpdateSource: String, Codable, Sendable, CaseIterable {
 public enum Confidence: Int, Codable, Sendable, Comparable {
     case low, medium, high
     public static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
-    public var label: String {
+    public var label: LocalText {
         switch self {
-        case .high: "sicher"
-        case .medium: "wahrscheinlich"
-        case .low: "unsicher"
+        case .high: LocalText("sicher", "certain")
+        case .medium: LocalText("wahrscheinlich", "likely")
+        case .low: LocalText("unsicher", "uncertain")
         }
     }
 }
@@ -59,14 +59,14 @@ public struct Finding: Codable, Sendable, Hashable {
     public var confidence: Confidence
     public var latest: String?
     public var isNewer: Bool
-    public var note: String?
-    public var error: String?
+    public var note: LocalText?
+    public var error: LocalText?
     public var link: String?
     /// Der Hersteller hat eine eigenständige neue App veröffentlicht, die alte bleibt daneben bestehen.
     public var isSuccessor: Bool?
 
     public init(source: UpdateSource, confidence: Confidence, latest: String? = nil, isNewer: Bool = false,
-                note: String? = nil, error: String? = nil, link: String? = nil) {
+                note: LocalText? = nil, error: LocalText? = nil, link: String? = nil) {
         self.source = source; self.confidence = confidence; self.latest = latest; self.isNewer = isNewer
         self.note = note; self.error = error; self.link = link
     }
@@ -136,7 +136,7 @@ public struct ScanResult: Codable, Sendable {
     public var brew: [BrewItem]
     /// Alle installierten Formeln und Casks. Fehlt in Ergebnissen älterer Programmversionen und nach einem Fehler.
     public var brewInstalled: [BrewItem]?
-    public var warnings: [String]
+    public var warnings: [LocalText]
     /// Der Katalog oder die meisten Quellen waren nicht erreichbar, meist wegen fehlender Verbindung.
     public var isIncomplete: Bool?
 

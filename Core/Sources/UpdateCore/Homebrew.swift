@@ -42,7 +42,7 @@ enum Homebrew {
         }
         struct Output: Decodable { let formulae: [Item]; let casks: [Item] }
         // Vor dem JSON können Meldungen stehen, etwa zum Auffrischen des Index.
-        guard let start = data.firstIndex(of: UInt8(ascii: "{")) else { throw SourceError("brew lieferte keine Daten") }
+        guard let start = data.firstIndex(of: UInt8(ascii: "{")) else { throw SourceError("brew lieferte keine Daten", "brew returned no data") }
         let output = try JSONDecoder().decode(Output.self, from: data[start...])
         func items(_ list: [Item], cask: Bool) -> [BrewItem] {
             list.map {
@@ -77,10 +77,10 @@ enum Homebrew {
                     if process.terminationStatus == 0 {
                         continuation.resume(returning: data)
                     } else {
-                        continuation.resume(throwing: SourceError("brew wurde mit Fehler \(process.terminationStatus) beendet"))
+                        continuation.resume(throwing: SourceError("brew wurde mit Fehler \(process.terminationStatus) beendet", "brew exited with error \(process.terminationStatus)"))
                     }
                 } catch {
-                    continuation.resume(throwing: SourceError("brew ließ sich nicht starten"))
+                    continuation.resume(throwing: SourceError("brew ließ sich nicht starten", "brew could not be started"))
                 }
             }
         }

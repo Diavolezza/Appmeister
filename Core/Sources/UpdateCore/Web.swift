@@ -1,8 +1,14 @@
 import Foundation
 
 struct SourceError: Error, CustomStringConvertible {
-    let description: String
-    init(_ text: String) { description = text }
+    let text: LocalText
+    var description: String { text.de }
+    init(_ de: String, _ en: String) { text = LocalText(de, en) }
+    init(_ text: String) { self.init(text, text) }
+    /// Fehler anderer Bibliotheken liegen nur in einer Sprache vor.
+    static func text(of error: Error) -> LocalText {
+        (error as? SourceError)?.text ?? LocalText(error.localizedDescription, error.localizedDescription)
+    }
 }
 
 enum Web {
@@ -16,11 +22,11 @@ enum Web {
     static func get(_ text: String) async throws -> Data {
         // http wird von macOS blockiert, viele alte Adressen antworten aber auch über https.
         let address = text.hasPrefix("http://") ? "https://" + text.dropFirst(7) : text
-        guard let url = URL(string: address) else { throw SourceError("Ungültige Adresse") }
+        guard let url = URL(string: address) else { throw SourceError("Ungültige Adresse", "Invalid address") }
         do {
             let (data, response) = try await session.data(from: url)
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-            guard code == 200 else { throw SourceError("Antwort \(code) von \(url.host() ?? address)") }
+            guard code == 200 else { throw SourceError("Antwort \(code) von \(url.host() ?? address)", "Response \(code) from \(url.host() ?? address)") }
             return data
         } catch let error as URLError {
             throw SourceError("\(url.host() ?? address): \(error.localizedDescription)")

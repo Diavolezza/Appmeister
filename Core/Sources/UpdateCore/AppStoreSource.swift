@@ -23,7 +23,7 @@ struct AppStoreSource {
     func check(_ app: InstalledApp) async -> Finding {
         do {
             if let itemID = app.iosItemID {
-                guard let entry = try await lookup("id=\(itemID)") else { throw SourceError("Nicht mehr im App Store") }
+                guard let entry = try await lookup("id=\(itemID)") else { throw SourceError("Nicht mehr im App Store", "No longer in the App Store") }
                 return finding(app, entry: entry, latest: entry.version)
             }
             if let entry = try await lookup("bundleId=\(app.bundleID)&entity=macSoftware") {
@@ -32,7 +32,7 @@ struct AppStoreSource {
                 if entry.kind != "mac-software", page == nil {
                     var result = finding(app, entry: entry, latest: entry.version)
                     result.confidence = .low
-                    result.note = "Version gilt fürs iPhone, der Stand für den Mac war nicht abrufbar"
+                    result.note = LocalText("Version gilt fürs iPhone, der Stand für den Mac war nicht abrufbar", "This version is for iPhone, the Mac version could not be retrieved")
                     return result
                 }
                 let latest = entry.kind == "mac-software" ? Self.newest(entry.version, page) : page!
@@ -44,16 +44,16 @@ struct AppStoreSource {
                 (result.isNewer, result.note) = Self.successorState(newID, installedIDs: installedIDs)
                 return result
             }
-            throw SourceError("Nicht mehr im App Store")
+            throw SourceError("Nicht mehr im App Store", "No longer in the App Store")
         } catch {
-            return Finding(source: .appStore, confidence: .low, error: "\(error)")
+            return Finding(source: .appStore, confidence: .low, error: SourceError.text(of: error))
         }
     }
 
-    static func successorState(_ newID: String, installedIDs: Set<String>) -> (isNewer: Bool, note: String) {
+    static func successorState(_ newID: String, installedIDs: Set<String>) -> (isNewer: Bool, note: LocalText) {
         installedIDs.contains(newID)
-            ? (false, "Die neue App ist schon installiert. Diese alte Version bekommt keine Updates mehr.")
-            : (true, "Im App Store als neue App. Die installierte Version bekommt keine Updates mehr.")
+            ? (false, LocalText("Die neue App ist schon installiert. Diese alte Version bekommt keine Updates mehr.", "The new app is already installed. This old version no longer receives updates."))
+            : (true, LocalText("Im App Store als neue App. Die installierte Version bekommt keine Updates mehr.", "Available in the App Store as a new app. The installed version no longer receives updates."))
     }
 
     private func finding(_ app: InstalledApp, entry: Entry, latest: String) -> Finding {
@@ -62,7 +62,7 @@ struct AppStoreSource {
         if let new = AppVersion(latest), let old = app.version.flatMap({ AppVersion($0) }) { result.isNewer = new > old }
         if entry.kind == "mac-software", let minimum = entry.minimumOsVersion, !SystemVersion.satisfies(minimum) {
             result.isNewer = false
-            result.note = "Version \(latest) braucht macOS \(minimum)"
+            result.note = LocalText("Version \(latest) braucht macOS \(minimum)", "Version \(latest) requires macOS \(minimum)")
         }
         return result
     }
@@ -78,7 +78,7 @@ struct AppStoreSource {
     private func macVersionFromPage(_ id: Int) async throws -> String {
         let data = try await Web.get("https://apps.apple.com/\(country)/app/id\(id)?platform=mac")
         guard let version = Self.version(inPage: String(decoding: data, as: UTF8.self)) else {
-            throw SourceError("Keine Version auf der Store-Seite")
+            throw SourceError("Keine Version auf der Store-Seite", "No version on the store page")
         }
         return version
     }

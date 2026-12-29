@@ -8,9 +8,11 @@
 
 /* Begin PBXBuildFile section */
 		16F63EC1CA0FAD645A9CF71A /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CACAB105FA3ECD283BBAA93 /* HelpView.swift */; };
+		1E46D51CFFF6598174F3BA5E /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 74EA20BDF0F4C6CA28F23854 /* InfoPlist.strings */; };
 		223DE558A8739B745D6CD12A /* MenuAndSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C5A66C753BD02BE9389407 /* MenuAndSettings.swift */; };
 		27FD502563844C47D41E7793 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 18EA215D4FCDFB7E6A6F262F /* Assets.xcassets */; };
 		5DEBF7A108731026BC379A1E /* UpdateCore in Frameworks */ = {isa = PBXBuildFile; productRef = 02982BEBDA8FF7E089CF6828 /* UpdateCore */; };
+		852C42C10920307E79040856 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5AAE118C63B8C6FAF9AD0D9 /* Localization.swift */; };
 		BC971B5A27F9526E113FD887 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C719E21A5E98959DCE8DD36 /* AppModel.swift */; };
 		E6C6B21636E6A539917A73D7 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B03767550BE70ECDA11374C5 /* MainView.swift */; };
 		FA367DA0579D092B08AE4B19 /* OSXAppUpdaterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CD3F4193537D41DA008B2DE /* OSXAppUpdaterApp.swift */; };
@@ -21,10 +23,13 @@
 		18EA215D4FCDFB7E6A6F262F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1CACAB105FA3ECD283BBAA93 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		1CD3F4193537D41DA008B2DE /* OSXAppUpdaterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSXAppUpdaterApp.swift; sourceTree = "<group>"; };
+		3F0CE7B4F650A615F0453E6D /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		926BB8936B56F7937ADFD7C8 /* OSXAppUpdater.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OSXAppUpdater.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A6411004E99D64B1435E79A9 /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Core; path = Core; sourceTree = SOURCE_ROOT; };
 		B03767550BE70ECDA11374C5 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		B621A93D73BEC23377DBF06A /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		E3C5A66C753BD02BE9389407 /* MenuAndSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuAndSettings.swift; sourceTree = "<group>"; };
+		F5AAE118C63B8C6FAF9AD0D9 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,9 +75,11 @@
 				0C719E21A5E98959DCE8DD36 /* AppModel.swift */,
 				18EA215D4FCDFB7E6A6F262F /* Assets.xcassets */,
 				1CACAB105FA3ECD283BBAA93 /* HelpView.swift */,
+				F5AAE118C63B8C6FAF9AD0D9 /* Localization.swift */,
 				B03767550BE70ECDA11374C5 /* MainView.swift */,
 				E3C5A66C753BD02BE9389407 /* MenuAndSettings.swift */,
 				1CD3F4193537D41DA008B2DE /* OSXAppUpdaterApp.swift */,
+				74EA20BDF0F4C6CA28F23854 /* InfoPlist.strings */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -120,6 +127,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				de,
 				en,
 			);
 			mainGroup = B14E79A9937591382A6264E0;
@@ -143,6 +151,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				27FD502563844C47D41E7793 /* Assets.xcassets in Resources */,
+				1E46D51CFFF6598174F3BA5E /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -155,6 +164,7 @@
 			files = (
 				BC971B5A27F9526E113FD887 /* AppModel.swift in Sources */,
 				16F63EC1CA0FAD645A9CF71A /* HelpView.swift in Sources */,
+				852C42C10920307E79040856 /* Localization.swift in Sources */,
 				E6C6B21636E6A539917A73D7 /* MainView.swift in Sources */,
 				223DE558A8739B745D6CD12A /* MenuAndSettings.swift in Sources */,
 				FA367DA0579D092B08AE4B19 /* OSXAppUpdaterApp.swift in Sources */,
@@ -162,6 +172,18 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		74EA20BDF0F4C6CA28F23854 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				3F0CE7B4F650A615F0453E6D /* de */,
+				B621A93D73BEC23377DBF06A /* en */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		10373B673469206AF7690B67 /* Release */ = {
@@ -172,7 +194,7 @@
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 2;
-				DEVELOPMENT_LANGUAGE = de;
+				DEVELOPMENT_LANGUAGE = en;
 				DEVELOPMENT_TEAM = H2TPCP2Q8W;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -199,7 +221,7 @@
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 2;
-				DEVELOPMENT_LANGUAGE = de;
+				DEVELOPMENT_LANGUAGE = en;
 				DEVELOPMENT_TEAM = H2TPCP2Q8W;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;

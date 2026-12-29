@@ -13,7 +13,7 @@ struct OSXAppUpdaterApp: App {
         .defaultSize(width: 980, height: 640)
         .commands {
             CommandGroup(after: .newItem) {
-                Button("Jetzt scannen") { model.startScan() }
+                Button(t("Jetzt scannen", "Scan Now")) { model.startScan() }
                     .keyboardShortcut("r")
                     .disabled(model.isScanning)
             }
@@ -22,7 +22,7 @@ struct OSXAppUpdaterApp: App {
             }
         }
 
-        Window("OSXAppUpdater-Hilfe", id: "help") { HelpView() }
+        Window(t("OSXAppUpdater-Hilfe", "OSXAppUpdater Help"), id: "help") { HelpView() }
             .defaultSize(width: 580, height: 800)
             .commandsRemoved()
             .defaultLaunchBehavior(.suppressed)

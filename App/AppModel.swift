@@ -7,14 +7,14 @@ import UserNotifications
 enum Filter: String, CaseIterable, Identifiable {
     case updates, current, homebrew, uncheckable, ignored, all
     var id: Self { self }
-    var title: String {
+    @MainActor var title: String {
         switch self {
         case .updates: "Updates"
-        case .current: "Aktuell"
+        case .current: t("Aktuell", "Up to Date")
         case .homebrew: "Homebrew"
-        case .uncheckable: "Nicht prüfbar"
-        case .ignored: "Ausgenommen"
-        case .all: "Alle Apps"
+        case .uncheckable: t("Nicht prüfbar", "Can't Check")
+        case .ignored: t("Ausgenommen", "Excluded")
+        case .all: t("Alle Apps", "All Apps")
         }
     }
     var symbol: String {
@@ -221,8 +221,8 @@ final class AppModel {
         guard show, !names.isEmpty else { return }
         await requestNotifications()
         let content = UNMutableNotificationContent()
-        content.title = names.count == 1 ? "1 neues Update gefunden" : "\(names.count) neue Updates gefunden"
-        content.body = names.prefix(5).joined(separator: ", ") + (names.count > 5 ? " und \(names.count - 5) weitere" : "")
+        content.title = names.count == 1 ? t("1 neues Update gefunden", "1 new update found") : t("\(names.count) neue Updates gefunden", "\(names.count) new updates found")
+        content.body = names.prefix(5).joined(separator: ", ") + (names.count > 5 ? t(" und \(names.count - 5) weitere", " and \(names.count - 5) more") : "")
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "daily", content: content, trigger: nil))
     }
 
