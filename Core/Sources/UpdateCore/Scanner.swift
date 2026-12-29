@@ -1,0 +1,90 @@
+import Foundation
+
+public struct Scanner: Sendable {
+    let country: String
+
+    public init(country: String? = nil) {
+        self.country = (country ?? Locale.current.region?.identifier ?? "US").lowercased()
+    }
+
+    public func scan(progress: @escaping @Sendable (Double) async -> Void = { _ in }) async -> ScanResult {
+        let apps = AppInventory.scan()
+        var warnings: [String] = []
+
+        async let catalogTask = Result.capture { try await CaskCatalog.load() }
+        async let brewTask = Result.capture {
+            guard let brew = Homebrew.executable() else { return [BrewItem]() }
+            return try await Homebrew.outdated(brew: brew)
+        }
+        let catalogResult = await catalogTask, brewResult = await brewTask
+        if case .failure(let error) = catalogResult { warnings.append("Cask-Katalog nicht erreichbar: \(error)") }
+        if case .failure(let error) = brewResult { warnings.append("Homebrew nicht abfragbar: \(error)") }
+        await progress(0.3)
+
+        let catalog = try? catalogResult.get()
+        let reports = await check(apps, catalog: catalog, brew: brewResult, progress: progress)
+        let tokens = Set(apps.compactMap(\.caskToken))
+        let rest = ((try? brewResult.get()) ?? []).filter { !($0.isCask && tokens.contains($0.name)) }
+        return ScanResult(date: .now, apps: reports, brew: rest, warnings: warnings)
+    }
+
+    private func check(_ apps: [InstalledApp], catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>,
+                       progress: @escaping @Sendable (Double) async -> Void) async -> [AppReport] {
+        await withTaskGroup(of: AppReport.self) { group in
+            var queue = apps.makeIterator()
+            for _ in 0..<8 { if let app = queue.next() { group.addTask { await check(app, catalog: catalog, brew: brew) } } }
+            var reports: [AppReport] = []
+            while let report = await group.next() {
+                reports.append(report)
+                await progress(0.3 + 0.7 * Double(reports.count) / Double(apps.count))
+                if let app = queue.next() { group.addTask { await check(app, catalog: catalog, brew: brew) } }
+            }
+            return reports.sorted { $0.app.name.localizedStandardCompare($1.app.name) == .orderedAscending }
+        }
+    }
+
+    private func check(_ app: InstalledApp, catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>) async -> AppReport {
+        guard !app.isSystem else { return AppReport(app: app, findings: []) }
+        var findings: [Finding] = []
+        let fromStore = app.hasStoreReceipt || app.iosItemID != nil
+        if fromStore { findings.append(await AppStoreSource(country: country).check(app)) }
+        if let token = app.caskToken { findings.append(Self.homebrew(app, token: token, outdated: brew)) }
+        // Store-Versionen aktualisieren sich nicht über die Adresse des Herstellers.
+        if !fromStore {
+            if let feed = app.feedURL { findings.append(await SparkleSource.check(app, feed: feed)) }
+            if let config = app.electronConfig, let hit = await ElectronSource.check(app, config: config) { findings.append(hit) }
+            if let repo = GitHubSource.known[app.bundleID] { findings.append(await GitHubSource.check(app, repo: repo)) }
+        }
+        if app.iosItemID == nil {
+            if let catalog {
+                if let hit = catalog.check(app) { findings.append(hit) }
+            } else if findings.isEmpty {
+                findings.append(Finding(source: .caskCatalog, confidence: .low, error: "Cask-Katalog nicht erreichbar"))
+            }
+        }
+        return AppReport(app: app, findings: findings)
+    }
+
+    static func homebrew(_ app: InstalledApp, token: String, outdated: Result<[BrewItem], SourceError>) -> Finding {
+        switch outdated {
+        case .failure(let error):
+            return Finding(source: .homebrew, confidence: .low, error: "\(error)")
+        case .success(let items):
+            guard let item = items.first(where: { $0.isCask && $0.name.split(separator: "/").last.map(String.init) == token }) else {
+                return Finding(source: .homebrew, confidence: .high, latest: app.version)
+            }
+            // Hat sich die App selbst aktualisiert, ist nur der Eintrag bei Homebrew veraltet, nicht die App.
+            let newer = VersionCheck.caskIsNewer(cask: item.latest, version: app.version, build: app.build) ?? true
+            let latest = item.latest.split(separator: ",").first.map(String.init)
+            return Finding(source: .homebrew, confidence: .high, latest: latest, isNewer: newer)
+        }
+    }
+}
+
+extension Result where Failure == SourceError, Success: Sendable {
+    static func capture(_ body: @Sendable () async throws -> Success) async -> Self {
+        do { return .success(try await body()) }
+        catch let error as SourceError { return .failure(error) }
+        catch { return .failure(SourceError(error.localizedDescription)) }
+    }
+}

@@ -1,0 +1,113 @@
+import Foundation
+
+public enum UpdateSource: String, Codable, Sendable, CaseIterable {
+    case appStore, homebrew, sparkle, electron, github, caskCatalog
+
+    public var label: String {
+        switch self {
+        case .appStore: "App Store"
+        case .homebrew: "Homebrew"
+        case .sparkle: "Sparkle"
+        case .electron: "Electron"
+        case .github: "GitHub"
+        case .caskCatalog: "Cask-Katalog"
+        }
+    }
+}
+
+public enum Confidence: Int, Codable, Sendable, Comparable {
+    case low, medium, high
+    public static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
+    public var label: String {
+        switch self {
+        case .high: "sicher"
+        case .medium: "wahrscheinlich"
+        case .low: "unsicher"
+        }
+    }
+}
+
+public struct InstalledApp: Codable, Sendable, Identifiable, Hashable {
+    public var id: String { path }
+    public var path: String
+    public var name: String
+    public var bundleID: String
+    public var version: String?
+    public var build: String?
+    public var hasStoreReceipt = false
+    /// Store-ID bei iPhone- und iPad-Apps auf dem Mac
+    public var iosItemID: Int?
+    public var feedURL: String?
+    public var electronConfig: [String: String]?
+    /// Token, wenn die App über Homebrew installiert ist
+    public var caskToken: String?
+    public var isSystem = false
+
+    public init(path: String, name: String, bundleID: String, version: String?, build: String?) {
+        self.path = path; self.name = name; self.bundleID = bundleID
+        self.version = version; self.build = build
+    }
+}
+
+/// Antwort einer einzelnen Quelle zu einer App
+public struct Finding: Codable, Sendable, Hashable {
+    public var source: UpdateSource
+    public var confidence: Confidence
+    public var latest: String?
+    public var isNewer: Bool
+    public var note: String?
+    public var error: String?
+    public var link: String?
+
+    public init(source: UpdateSource, confidence: Confidence, latest: String? = nil, isNewer: Bool = false,
+                note: String? = nil, error: String? = nil, link: String? = nil) {
+        self.source = source; self.confidence = confidence; self.latest = latest; self.isNewer = isNewer
+        self.note = note; self.error = error; self.link = link
+    }
+}
+
+public enum AppStatus: String, Codable, Sendable {
+    case update, current, system, uncheckable, failed
+}
+
+public struct AppReport: Codable, Sendable, Identifiable, Hashable {
+    public var id: String { app.path }
+    public var app: InstalledApp
+    public var findings: [Finding]
+
+    public init(app: InstalledApp, findings: [Finding]) {
+        self.app = app
+        self.findings = findings
+    }
+
+    /// Die verlässlichste Quelle, die geantwortet hat. Die Reihenfolge steht in `UpdateSource`.
+    public var decisive: Finding? {
+        for source in UpdateSource.allCases {
+            if let hit = findings.first(where: { $0.source == source && $0.error == nil }) { return hit }
+        }
+        return nil
+    }
+
+    public var status: AppStatus {
+        if app.isSystem { return .system }
+        if let decisive { return decisive.isNewer ? .update : .current }
+        return findings.isEmpty ? .uncheckable : .failed
+    }
+}
+
+public struct BrewItem: Codable, Sendable, Identifiable, Hashable {
+    public var id: String { (isCask ? "cask/" : "formula/") + name }
+    public var name: String
+    public var installed: String
+    public var latest: String
+    public var isCask: Bool
+    public var pinned: Bool
+}
+
+public struct ScanResult: Codable, Sendable {
+    public var date: Date
+    public var apps: [AppReport]
+    /// Veraltete Formeln sowie Casks, die keine App im Programme-Ordner haben
+    public var brew: [BrewItem]
+    public var warnings: [String]
+}

@@ -1,0 +1,114 @@
+import Foundation
+
+struct CaskEntry: Sendable {
+    var token: String
+    var version: String
+    var homepage: String?
+    var names: Set<String>
+    var appNames: Set<String>
+    /// Kennungen aus den Deinstallationsregeln: starker Beleg
+    var uninstallIDs: Set<String>
+    /// Dateinamen aus den Aufräumregeln: schwacher Beleg, weil auch fremde Kennungen vorkommen
+    var zapNames: Set<String>
+}
+
+/// Der öffentliche Katalog aller Homebrew-Casks. Er hilft auch bei Apps, die ohne Homebrew installiert wurden.
+struct CaskCatalog: Sendable {
+    private let entries: [CaskEntry]
+    private let index: [String: [Int]]
+
+    static func load() async throws -> CaskCatalog {
+        try CaskCatalog(json: await Web.get("https://formulae.brew.sh/api/cask.json"))
+    }
+
+    init(json: Data) throws {
+        guard let list = try JSONSerialization.jsonObject(with: json) as? [[String: Any]] else {
+            throw SourceError("Cask-Katalog nicht lesbar")
+        }
+        entries = list.compactMap(Self.entry)
+        var index: [String: [Int]] = [:]
+        for (i, entry) in entries.enumerated() {
+            let keys = entry.names.union(entry.appNames).union(entry.uninstallIDs).union(entry.zapNames)
+            for key in keys { index[key, default: []].append(i) }
+        }
+        self.index = index
+    }
+
+    func match(_ app: InstalledApp) -> (entry: CaskEntry, confidence: Confidence)? {
+        let id = app.bundleID.lowercased()
+        let file = (app.path as NSString).lastPathComponent.lowercased()
+        let name = Self.normalize(app.name)
+        var best: (entry: CaskEntry, score: Int, byID: Bool)?
+        for i in Set([id, file, name].flatMap { index[$0] ?? [] }) {
+            let entry = entries[i]
+            let strong = entry.uninstallIDs.contains(id), weak = entry.zapNames.contains(id)
+            var score = (strong ? 8 : 0) + (weak ? 4 : 0)
+            score += entry.appNames.contains(file) ? 6 : 0
+            score += entry.names.contains(name) ? 4 : 0
+            score -= entry.token.contains("@") ? 1 : 0
+            guard score >= 5 else { continue }
+            let better = best.map { score > $0.score || (score == $0.score && entry.token.count < $0.entry.token.count) } ?? true
+            if better { best = (entry, score, strong || weak) }
+        }
+        return best.map { ($0.entry, $0.byID ? .medium : .low) }
+    }
+
+    func check(_ app: InstalledApp) -> Finding? {
+        guard let (entry, confidence) = match(app),
+              let newer = VersionCheck.caskIsNewer(cask: entry.version, version: app.version, build: app.build) else { return nil }
+        let latest = entry.version.split(separator: ",").first.map(String.init) ?? entry.version
+        var result = Finding(source: .caskCatalog, confidence: confidence, latest: latest, isNewer: newer, link: entry.homepage)
+        if confidence == .low { result.note = "Nur über den Namen zugeordnet (\(entry.token))" }
+        if !newer, let l = AppVersion(latest), let v = app.version.flatMap({ AppVersion($0) }), v > l,
+           v.components.count <= l.components.count {
+            result.note = "Der Katalog ist älter als die installierte Version"
+        }
+        return result
+    }
+
+    static func normalize(_ text: String) -> String {
+        text.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+
+    private static func entry(_ raw: [String: Any]) -> CaskEntry? {
+        guard let token = raw["token"] as? String, let version = raw["version"] as? String, version != "latest",
+              raw["disabled"] as? Bool != true else { return nil }
+        var entry = CaskEntry(token: token, version: version, homepage: raw["homepage"] as? String,
+                              names: [normalize(token)], appNames: [], uninstallIDs: [], zapNames: [])
+        for name in raw["name"] as? [String] ?? [] { entry.names.insert(normalize(name)) }
+        for artifact in raw["artifacts"] as? [[String: Any]] ?? [] {
+            if let apps = artifact["app"] {
+                for text in strings(apps) + strings(artifact["target"]) where text.hasSuffix(".app") {
+                    entry.appNames.insert((text as NSString).lastPathComponent.lowercased())
+                }
+            }
+            for rule in artifact["uninstall"] as? [[String: Any]] ?? [] {
+                for key in ["quit", "signal", "pkgutil", "launchctl"] {
+                    for text in strings(rule[key]) where text.contains(".") { entry.uninstallIDs.insert(text.lowercased()) }
+                }
+                for text in strings(rule["delete"]) where text.hasSuffix(".app") {
+                    entry.appNames.insert((text as NSString).lastPathComponent.lowercased())
+                }
+            }
+            for rule in artifact["zap"] as? [[String: Any]] ?? [] {
+                for text in strings(rule["trash"]) + strings(rule["delete"]) {
+                    var file = (text as NSString).lastPathComponent.lowercased()
+                    for ending in ["*", ".sfl", ".plist", ".savedstate", ".binarycookies"] where file.hasSuffix(ending) {
+                        file.removeLast(ending.count)
+                    }
+                    if file.contains(".") { entry.zapNames.insert(file) }
+                }
+            }
+        }
+        return entry
+    }
+
+    private static func strings(_ value: Any?) -> [String] {
+        switch value {
+        case let text as String: [text]
+        case let list as [Any]: list.flatMap { strings($0) }
+        case let map as [String: Any]: map.values.flatMap { strings($0) }
+        default: []
+        }
+    }
+}

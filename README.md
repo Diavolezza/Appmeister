@@ -1,0 +1,51 @@
+# OSXAppUpdater
+
+Native macOS-App, die für alle Apps im Programme-Ordner anzeigt, ob es ein Update gibt. Sie installiert nichts. Aus der Liste heraus lässt sich die jeweilige App starten oder ihre Seite im App Store öffnen.
+
+## Funktionen
+
+- Scan von Hand oder einmal am Tag ab einer einstellbaren Uhrzeit
+- Symbol in der Menüleiste mit der Zahl der Updates, Mitteilung nach dem täglichen Scan
+- Zu jedem Treffer stehen die Quelle und die Verlässlichkeit (sicher, wahrscheinlich, unsicher)
+- Weichen die Quellen voneinander ab, zeigt ein Klick auf den Pfeil links alle Angaben
+- Apps ohne Update-Quelle erscheinen unter „Nicht prüfbar“
+- Eine Version lässt sich über das Kontextmenü ignorieren, bis die nächste erscheint
+- Veraltete Homebrew-Formeln und Casks mit kopierbarem Befehl
+
+## Quellen
+
+Antworten mehrere Quellen, gilt die oberste.
+
+| Quelle | Erkennung | Verlässlichkeit |
+|---|---|---|
+| App Store | Store-Beleg in der App, Abfrage bei Apple und auf der Store-Seite | sicher |
+| Homebrew | App liegt im Caskroom, `brew outdated --greedy` | sicher |
+| Sparkle | `SUFeedURL`, ohne Betaversionen | sicher |
+| Electron | `app-update.yml` in der App | sicher |
+| GitHub | feste Zuordnung in `FeedSources.swift` | sicher |
+| Cask-Katalog | Kennung und Name im öffentlichen Homebrew-Katalog, auch für Apps ohne Homebrew | wahrscheinlich oder unsicher |
+
+## Grenzen
+
+- Der Cask-Katalog ist manchmal älter als die installierte Version. Die App meldet dann kein Update und schreibt einen Hinweis dazu.
+- Für Keynote, Numbers und Pages bis Version 14 zeigt die App die neuen Store-Apps an, weil die alten nicht mehr im Store stehen.
+- Safari wird mit macOS aktualisiert und nicht geprüft.
+- Der tägliche Scan braucht die laufende App. In den Einstellungen gibt es dafür „Beim Anmelden starten“.
+- `brew outdated` frischt bei Bedarf den Paketindex von Homebrew auf. Pakete werden nicht verändert.
+
+## Bauen
+
+Voraussetzungen: macOS 15 oder neuer, Xcode mit Swift 6 und [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+```bash
+xcodegen generate
+xcodebuild -project OSXAppUpdater.xcodeproj -scheme OSXAppUpdater -configuration Release -derivedDataPath build build
+```
+
+Die Erkennung liegt im Swift-Paket `Core` und läuft auch ohne Oberfläche:
+
+```bash
+cd Core
+swift test
+swift run appscan
+```

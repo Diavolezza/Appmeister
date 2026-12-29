@@ -1,0 +1,66 @@
+import Foundation
+
+enum Homebrew {
+    static func executable() -> String? {
+        ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+
+    /// Liest nur: `brew outdated` installiert nichts, frischt aber bei Bedarf den eigenen Paketindex auf.
+    static func outdated(brew: String) async throws -> [BrewItem] {
+        let data = try await run(brew, ["outdated", "--json=v2", "--greedy"])
+        return try parse(data)
+    }
+
+    static func parse(_ data: Data) throws -> [BrewItem] {
+        struct Item: Decodable {
+            let name: String
+            let installed_versions: [String]
+            let current_version: String
+            let pinned: Bool?
+        }
+        struct Output: Decodable { let formulae: [Item]; let casks: [Item] }
+        // Vor dem JSON können Meldungen stehen, etwa zum Auffrischen des Index.
+        guard let start = data.firstIndex(of: UInt8(ascii: "{")) else { throw SourceError("brew lieferte keine Daten") }
+        let output = try JSONDecoder().decode(Output.self, from: data[start...])
+        func items(_ list: [Item], cask: Bool) -> [BrewItem] {
+            list.map {
+                BrewItem(name: $0.name, installed: $0.installed_versions.last ?? "", latest: $0.current_version,
+                         isCask: cask, pinned: $0.pinned ?? false)
+            }
+        }
+        return items(output.formulae, cask: false) + items(output.casks, cask: true)
+    }
+
+    private static func run(_ path: String, _ arguments: [String]) async throws -> Data {
+        try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async {
+                let process = Process()
+                process.executableURL = URL(filePath: path)
+                process.arguments = arguments
+                var environment = ProcessInfo.processInfo.environment
+                environment["HOMEBREW_NO_ENV_HINTS"] = "1"
+                environment["PATH"] = (path as NSString).deletingLastPathComponent + ":/usr/bin:/bin:/usr/sbin:/sbin"
+                process.environment = environment
+                let output = Pipe()
+                process.standardOutput = output
+                process.standardError = FileHandle.nullDevice
+                process.standardInput = FileHandle.nullDevice
+                do {
+                    try process.run()
+                    let watchdog = DispatchWorkItem { process.terminate() }
+                    DispatchQueue.global().asyncAfter(deadline: .now() + 180, execute: watchdog)
+                    let data = output.fileHandleForReading.readDataToEndOfFile()
+                    process.waitUntilExit()
+                    watchdog.cancel()
+                    if process.terminationStatus == 0 {
+                        continuation.resume(returning: data)
+                    } else {
+                        continuation.resume(throwing: SourceError("brew wurde mit Fehler \(process.terminationStatus) beendet"))
+                    }
+                } catch {
+                    continuation.resume(throwing: SourceError("brew ließ sich nicht starten"))
+                }
+            }
+        }
+    }
+}

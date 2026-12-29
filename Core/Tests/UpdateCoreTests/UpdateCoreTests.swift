@@ -1,0 +1,96 @@
+import Foundation
+import Testing
+@testable import UpdateCore
+
+private func app(_ version: String?, _ build: String? = nil, name: String = "Test", id: String = "de.test.app") -> InstalledApp {
+    InstalledApp(path: "/Applications/\(name).app", name: name, bundleID: id, version: version, build: build)
+}
+
+@Test func versionsCompareNumerically() {
+    #expect(AppVersion("1.10")! > AppVersion("1.9")!)
+    #expect(AppVersion("1.2")! == AppVersion("1.2.0")!)
+    #expect(AppVersion("XQuartz-2.8.8")! == AppVersion("v2.8.8")!)
+    #expect(AppVersion("ohne Zahl") == nil)
+}
+
+@Test(arguments: [
+    ("4.103.0,249122", "4.103.0", "249122", false),          // Docker
+    ("4.52.0,11", "4.52.0.11", "4.52.0.11", false),          // ClickShare
+    ("16.118.26121439", "16.118.1", "16.118.26121929", false), // Outlook: installiert ist neuer
+    ("7.3.0.93366", "7.3.0 (93366)", "7.3.0.93366", false),  // Zoom
+    ("5.31.1.4442", "5.31.1", "5.31.1.4442", false),         // Malwarebytes
+    ("1.13.3", "1.13.5", "1.13.5", false),                   // Freeplane: Katalog hinkt hinterher
+    ("4.0.1-53be01da", "4.0.1", "4.0.1", false),             // GitHub Desktop
+    ("7.50.3", "7.30", "2282", true),                        // iStat Menus
+    ("5.0,2", "4.103.0", "249122", true),
+])
+func caskVersions(cask: String, version: String, build: String, newer: Bool) {
+    #expect(VersionCheck.caskIsNewer(cask: cask, version: version, build: build) == newer)
+}
+
+private let appcast = """
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel>
+<item><sparkle:version>7470</sparkle:version><sparkle:shortVersionString>12.6</sparkle:shortVersionString><sparkle:channel>beta</sparkle:channel></item>
+<item><sparkle:version>9999</sparkle:version><sparkle:shortVersionString>13</sparkle:shortVersionString><sparkle:minimumSystemVersion>99.0</sparkle:minimumSystemVersion></item>
+<item><enclosure url="x" sparkle:version="7351" sparkle:shortVersionString="12.5.4"/></item>
+<item><enclosure url="x" sparkle:version="7341" sparkle:shortVersionString="12.5.3"/></item>
+</channel></rss>
+"""
+
+@Test func sparkleSkipsBetaAndNewerSystems() throws {
+    let items = AppcastParser.parse(Data(appcast.utf8))
+    #expect(items.count == 4)
+    let current = try #require(SparkleSource.evaluate(items, app: app("12.5.4", "7351")))
+    #expect(!current.isNewer)
+    let old = try #require(SparkleSource.evaluate(items, app: app("12.5.3", "7341")))
+    #expect(old.isNewer && old.latest == "12.5.4")
+}
+
+@Test func readsMacVersionFromStorePage() {
+    #expect(AppStoreSource.version(inPage: #"{"primarySubtitle":"Version 4.4.0","secondarySubtitle":"x"}"#) == "4.4.0")
+}
+
+@Test func githubTags() {
+    #expect(GitHubSource.version(fromTag: "5_12_1") == "5.12.1")
+    #expect(GitHubSource.version(fromTag: "v0.33.1") == "0.33.1")
+}
+
+@Test func electronYAML() {
+    let yaml = SimpleYAML.topLevel("version: 8.39.3\nfiles:\n  - url: a.zip\n    version: 1\nprovider: 'generic'\n")
+    #expect(yaml == ["version": "8.39.3", "provider": "generic"])
+}
+
+private let casks = """
+[{"token":"bookends","name":["Bookends"],"version":"15","artifacts":[{"zap":[{"trash":["~/Library/x/com.microsoft.Word"]}]}]},
+ {"token":"microsoft-word","name":["Microsoft Word"],"version":"16.2","artifacts":[{"zap":[{"trash":["~/Library/Preferences/com.microsoft.Word.plist"]}]}]},
+ {"token":"eclipse-java","name":["Eclipse"],"version":"4.42","artifacts":[{"uninstall":[{"quit":"epp.package.java"}]},{"app":["Eclipse.app",{"target":"Eclipse Java.app"}]}]},
+ {"token":"eclipse-jee","name":["Eclipse"],"version":"4.42","artifacts":[{"uninstall":[{"quit":"epp.package.jee"}]},{"app":["Eclipse.app"]}]},
+ {"token":"fremd","name":["Fremd"],"version":"2","artifacts":[{"uninstall":[{"quit":"com.other"}]},{"app":["Pencil.app"]}]}]
+"""
+
+@Test func catalogMatching() throws {
+    let catalog = try CaskCatalog(json: Data(casks.utf8))
+    #expect(catalog.match(app("16.1", name: "Microsoft Word", id: "com.microsoft.Word"))?.entry.token == "microsoft-word")
+    #expect(catalog.match(app("4.42", name: "Eclipse", id: "epp.package.jee"))?.entry.token == "eclipse-jee")
+    #expect(catalog.match(app("1", name: "Pencil", id: "vn.pencil"))?.confidence == .low)
+    #expect(catalog.match(app("1", name: "Unbekannt", id: "de.unbekannt")) == nil)
+}
+
+@Test func brewOutput() throws {
+    let text = #"==> Meldung"# + "\n" + #"{"formulae":[{"name":"jq","installed_versions":["1.7"],"current_version":"1.8","pinned":false}],"casks":[{"name":"hex","installed_versions":["3.9.0"],"current_version":"3.9.1"}]}"#
+    let items = try Homebrew.parse(Data(text.utf8))
+    #expect(items.map(\.id) == ["formula/jq", "cask/hex"])
+    // Die App hat sich selbst aktualisiert, nur der Eintrag bei Homebrew ist alt.
+    #expect(!Scanner.homebrew(app("3.9.1"), token: "hex", outdated: .success(items)).isNewer)
+    #expect(Scanner.homebrew(app("3.9.0"), token: "hex", outdated: .success(items)).isNewer)
+}
+
+@Test func statusRules() {
+    let failed = Finding(source: .sparkle, confidence: .low, error: "x")
+    let newer = Finding(source: .caskCatalog, confidence: .medium, latest: "2", isNewer: true)
+    let store = Finding(source: .appStore, confidence: .high, latest: "1")
+    #expect(AppReport(app: app("1"), findings: []).status == .uncheckable)
+    #expect(AppReport(app: app("1"), findings: [failed]).status == .failed)
+    #expect(AppReport(app: app("1"), findings: [failed, newer]).status == .update)
+    #expect(AppReport(app: app("1"), findings: [newer, store]).status == .current)
+}

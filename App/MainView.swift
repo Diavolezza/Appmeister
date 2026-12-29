@@ -1,0 +1,175 @@
+import SwiftUI
+import UpdateCore
+
+struct MainView: View {
+    @Environment(AppModel.self) private var model
+    @State private var filter: Filter? = .updates
+    @State private var search = ""
+
+    private var reports: [AppReport] {
+        model.reports(filter ?? .updates).filter { search.isEmpty || $0.app.name.localizedCaseInsensitiveContains(search) }
+    }
+    private var brew: [BrewItem] {
+        guard filter == .updates || filter == .all else { return [] }
+        return model.brewItems.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(Filter.allCases, selection: $filter) { item in
+                Label(item.title, systemImage: item.symbol).badge(model.count(item))
+            }
+            .navigationSplitViewColumnWidth(min: 170, ideal: 190)
+        } detail: {
+            VStack(spacing: 0) {
+                ForEach(model.result?.warnings ?? [], id: \.self) { warning in
+                    Label(warning, systemImage: "exclamationmark.triangle")
+                        .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(8).background(.yellow.opacity(0.2))
+                }
+                content
+            }
+            .navigationTitle((filter ?? .updates).title)
+            .navigationSubtitle(subtitle)
+        }
+        .searchable(text: $search, prompt: "App suchen")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                if model.isScanning {
+                    ProgressView(value: model.progress).frame(width: 90).padding(.horizontal, 6)
+                } else {
+                    Button("Scannen", systemImage: "arrow.clockwise") { model.startScan() }
+                        .help("Alle Quellen abfragen")
+                }
+            }
+        }
+    }
+
+    private var subtitle: String {
+        if model.isScanning { return "Scan läuft" }
+        guard let date = model.result?.date else { return "" }
+        return "Letzter Scan: " + date.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    @ViewBuilder private var content: some View {
+        if reports.isEmpty && brew.isEmpty {
+            if model.result == nil {
+                ContentUnavailableView("Der erste Scan läuft", systemImage: "arrow.clockwise")
+            } else if !search.isEmpty {
+                ContentUnavailableView.search(text: search)
+            } else {
+                ContentUnavailableView(filter == .updates ? "Keine Updates gefunden" : "Keine Einträge",
+                                       systemImage: filter == .updates ? "checkmark.circle" : "tray")
+            }
+        } else {
+            List {
+                Section { ForEach(reports) { AppRow(report: $0) } }
+                if !brew.isEmpty {
+                    Section("Homebrew-Pakete") { ForEach(brew) { BrewRow(item: $0) } }
+                }
+            }
+        }
+    }
+}
+
+struct AppRow: View {
+    @Environment(AppModel.self) private var model
+    let report: AppReport
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Button { expanded.toggle() } label: {
+                    Image(systemName: "chevron.right").rotationEffect(.degrees(expanded ? 90 : 0)).frame(width: 14)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(expanded ? "Quellen ausblenden" : "Quellen anzeigen")
+                Image(nsImage: NSWorkspace.shared.icon(forFile: report.app.path)).resizable().frame(width: 32, height: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(report.app.name).fontWeight(.medium)
+                    versionLine.font(.callout).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if let finding = report.decisive { SourceBadge(finding: finding) }
+                Button(report.decisive?.source == .appStore ? "App Store" : "Öffnen") { model.open(report) }
+                    .help(report.decisive?.source == .appStore ? "Im App Store zeigen" : "App starten und dort aktualisieren")
+            }
+            if expanded { SourceList(report: report).padding(.leading, 66) }
+        }
+        .padding(.vertical, 3)
+        .contextMenu {
+            Button("App öffnen") { NSWorkspace.shared.open(URL(filePath: report.app.path)) }
+            if model.website(report) != nil { Button("Webseite öffnen") { model.openWebsite(report) } }
+            Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: report.app.path)]) }
+            if report.status == .update {
+                Divider()
+                Button(model.isIgnored(report) ? "Nicht mehr ignorieren" : "Diese Version ignorieren") { model.toggleIgnore(report) }
+            }
+        }
+    }
+
+    private var versionLine: Text {
+        let installed = report.app.version ?? "unbekannt"
+        switch report.status {
+        case .update: return Text("\(installed) → \(report.decisive?.latest ?? "neuer")")
+        case .current: return Text(installed)
+        case .system: return Text("\(installed), wird mit macOS aktualisiert")
+        case .uncheckable: return Text("\(installed), keine Update-Quelle bekannt")
+        case .failed: return Text("\(installed), Abfrage fehlgeschlagen")
+        }
+    }
+}
+
+struct SourceBadge: View {
+    let finding: Finding
+    var body: some View {
+        Text(finding.source.label + (finding.confidence == .high ? "" : ", " + finding.confidence.label))
+            .font(.caption)
+            .padding(.horizontal, 7).padding(.vertical, 3)
+            .background((finding.confidence == .high ? Color.green : .orange).opacity(0.18), in: .capsule)
+    }
+}
+
+struct SourceList: View {
+    let report: AppReport
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if report.findings.isEmpty { Text("Keine Quelle gefunden. Bitte in der App selbst nachsehen.") }
+            ForEach(report.findings, id: \.self) { finding in
+                HStack(alignment: .firstTextBaseline) {
+                    Text(finding.source.label).frame(width: 95, alignment: .leading)
+                    if let error = finding.error {
+                        Text(error).foregroundStyle(.orange)
+                    } else {
+                        Text("\(finding.latest ?? "unbekannt") (\(finding.confidence.label))\(finding.note.map { ". " + $0 } ?? "")")
+                    }
+                }
+            }
+        }
+        .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+    }
+}
+
+struct BrewRow: View {
+    let item: BrewItem
+    private var command: String { "brew upgrade " + (item.isCask ? "--cask " : "") + item.name }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "mug").frame(width: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name).fontWeight(.medium)
+                Text("\(item.installed) → \(item.latest)\(item.pinned ? ", angeheftet" : "")").font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(item.isCask ? "Cask" : "Formel").font(.caption).foregroundStyle(.secondary)
+            Button("Befehl kopieren", systemImage: "doc.on.doc") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(command, forType: .string)
+            }
+            .labelStyle(.iconOnly).help(command)
+        }
+        .padding(.vertical, 3)
+    }
+}
