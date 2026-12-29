@@ -96,35 +96,47 @@ struct AppRow: View {
                     versionLine.font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if let finding = report.headline { SourceBadge(finding: finding) }
-                if report.status == .possible, !model.isIgnored(report) {
+                if let finding = report.headline, !model.isExcluded(report) { SourceBadge(finding: finding) }
+                if report.status == .possible, !model.isIgnored(report), !model.isExcluded(report) {
                     Button("Geprüft") { model.toggleIgnore(report) }
                         .help("Ausblenden, bis eine andere Version gemeldet wird")
                 }
                 Button(report.decisive?.source == .appStore ? "App Store" : "Öffnen") { model.open(report) }
                     .help(report.decisive?.source == .appStore ? "Im App Store zeigen" : "App starten und dort aktualisieren")
+                Menu { actions } label: { Image(systemName: "ellipsis") }
+                    .menuIndicator(.hidden).fixedSize().accessibilityLabel("Weitere Aktionen")
             }
-            if expanded { SourceList(report: report).padding(.leading, 66) }
+            if expanded, !model.isExcluded(report) { SourceList(report: report).padding(.leading, 66) }
         }
         .padding(.vertical, 3)
-        .contextMenu {
-            Button("App öffnen") { NSWorkspace.shared.open(URL(filePath: report.app.path)) }
-            if model.website(report) != nil { Button("Webseite öffnen") { model.openWebsite(report) } }
-            Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: report.app.path)]) }
-            if [.update, .possible].contains(report.status) {
-                Divider()
-                Button(model.isIgnored(report) ? "Nicht mehr ignorieren" : "Diese Version ignorieren") { model.toggleIgnore(report) }
+        .contextMenu { actions }
+    }
+
+    @ViewBuilder private var actions: some View {
+        Button("App öffnen") { NSWorkspace.shared.open(URL(filePath: report.app.path)) }
+        if model.website(report) != nil { Button("Webseite öffnen") { model.openWebsite(report) } }
+        Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: report.app.path)]) }
+        if report.status != .system {
+            Divider()
+            if [.update, .possible].contains(report.status), !model.isExcluded(report) {
+                Button(model.isIgnored(report) ? "Gemeldete Version wieder anzeigen" : "Gemeldete Version \(report.headline?.latest ?? "") ignorieren") {
+                    model.toggleIgnore(report)
+                }
+            }
+            Button(model.isExcluded(report) ? "Wieder prüfen" : "Nicht prüfen, solange \(report.app.version ?? "diese Version") installiert ist") {
+                model.toggleExclude(report)
             }
         }
     }
 
     private var versionLine: Text {
         let installed = report.app.version ?? "unbekannt"
+        if model.isExcluded(report) { return Text("\(installed), wird in dieser Version nicht geprüft") }
         switch report.status {
         case .update: return Text("\(installed) → \(report.decisive?.latest ?? "neuer")")
         case .possible where report.headline?.isSuccessor == true:
             return Text("\(installed), Nachfolger \(report.headline?.latest ?? "") als eigene App verfügbar")
-        case .possible: return Text("\(installed), im Homebrew-Katalog steht \(report.decisive?.latest ?? "eine neuere")")
+        case .possible: return Text("\(installed), gemeldet: \(report.decisive?.latest ?? "neuere Version")")
         case .current: return Text(installed)
         case .system: return Text("\(installed), wird mit macOS aktualisiert")
         case .uncheckable: return Text("\(installed), keine Update-Quelle bekannt")

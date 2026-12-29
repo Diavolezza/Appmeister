@@ -13,7 +13,7 @@ enum Filter: String, CaseIterable, Identifiable {
         case .possible: "Zu prüfen"
         case .current: "Aktuell"
         case .uncheckable: "Nicht prüfbar"
-        case .ignored: "Ignoriert"
+        case .ignored: "Ausgenommen"
         case .all: "Alle Apps"
         }
     }
@@ -39,6 +39,8 @@ final class AppModel {
     var scanHour: Int { didSet { defaults.set(scanHour, forKey: "scanHour"); scheduleCheck() } }
     /// Pfad der App -> ignorierte Version. Mit der nächsten Version erscheint die App wieder.
     private(set) var ignored: [String: String] { didSet { defaults.set(ignored, forKey: "ignored") } }
+    /// Pfad der App -> installierte Version, für die nicht geprüft wird
+    private(set) var excluded: [String: String] { didSet { defaults.set(excluded, forKey: "excluded") } }
     private(set) var loginItemError: String?
 
     @ObservationIgnored private let defaults = UserDefaults.standard
@@ -49,6 +51,7 @@ final class AppModel {
         dailyScan = defaults.bool(forKey: "dailyScan")
         scanHour = defaults.integer(forKey: "scanHour")
         ignored = defaults.dictionary(forKey: "ignored") as? [String: String] ?? [:]
+        excluded = defaults.dictionary(forKey: "excluded") as? [String: String] ?? [:]
         if let data = try? Data(contentsOf: Self.storage) { result = try? JSONDecoder().decode(ScanResult.self, from: data) }
 
         // Ein Timer auf die volle Uhrzeit liefe im Ruhezustand nicht. Deshalb wird regelmäßig und nach dem Aufwachen geprüft.
@@ -82,7 +85,7 @@ final class AppModel {
         isScanning = true
         progress = 0
         Task {
-            let new = await Scanner().scan { value in await MainActor.run { self.progress = value } }
+            let new = await Scanner(excluded: excluded).scan { value in await MainActor.run { self.progress = value } }
             result = new
             isScanning = false
             save(new)
@@ -107,7 +110,8 @@ final class AppModel {
 
     func reports(_ filter: Filter) -> [AppReport] {
         (result?.apps ?? []).filter { report in
-            switch filter {
+            if isExcluded(report) { return filter == .ignored || filter == .all }
+            return switch filter {
             case .updates: report.status == .update && !isIgnored(report)
             case .possible: report.status == .possible && !isIgnored(report)
             case .current: report.status == .current || report.status == .system
@@ -122,6 +126,17 @@ final class AppModel {
     var updateCount: Int { reports(.updates).count + brewItems.filter { !$0.pinned }.count }
 
     func count(_ filter: Filter) -> Int { filter == .updates ? updateCount : reports(filter).count }
+
+    func isExcluded(_ report: AppReport) -> Bool { excluded[report.id] == report.app.versionKey }
+
+    func toggleExclude(_ report: AppReport) {
+        if isExcluded(report) {
+            excluded[report.id] = nil
+            if report.findings.isEmpty { startScan() }   // Für ausgenommene Apps liegt kein Ergebnis vor.
+        } else {
+            excluded[report.id] = report.app.versionKey
+        }
+    }
 
     func toggleIgnore(_ report: AppReport) {
         ignored[report.id] = isIgnored(report) ? nil : report.headline?.latest

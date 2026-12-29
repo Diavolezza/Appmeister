@@ -44,6 +44,9 @@ public struct InstalledApp: Codable, Sendable, Identifiable, Hashable {
     public var caskToken: String?
     public var isSystem = false
 
+    /// Kennzeichnet genau diese installierte Version, auch wenn sich nur die Buildnummer ändert
+    public var versionKey: String { "\(version ?? "")|\(build ?? "")" }
+
     public init(path: String, name: String, bundleID: String, version: String?, build: String?) {
         self.path = path; self.name = name; self.bundleID = bundleID
         self.version = version; self.build = build

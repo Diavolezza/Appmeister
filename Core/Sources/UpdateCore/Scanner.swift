@@ -2,8 +2,11 @@ import Foundation
 
 public struct Scanner: Sendable {
     let country: String
+    /// Pfad der App -> `versionKey`. Solange diese Version installiert ist, wird keine Quelle abgefragt.
+    let excluded: [String: String]
 
-    public init(country: String? = nil) {
+    public init(country: String? = nil, excluded: [String: String] = [:]) {
+        self.excluded = excluded
         self.country = (country ?? Locale.current.region?.identifier ?? "US").lowercased()
     }
 
@@ -47,7 +50,7 @@ public struct Scanner: Sendable {
 
     private func check(_ app: InstalledApp, installedIDs: Set<String>, installedFiles: Set<String>,
                        catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>) async -> AppReport {
-        guard !app.isSystem else { return AppReport(app: app, findings: []) }
+        guard !app.isSystem, !isExcluded(app) else { return AppReport(app: app, findings: []) }
         var findings: [Finding] = []
         let fromStore = app.hasStoreReceipt || app.iosItemID != nil
         if fromStore { findings.append(await AppStoreSource(country: country, installedIDs: installedIDs).check(app)) }
@@ -69,6 +72,8 @@ public struct Scanner: Sendable {
         }
         return AppReport(app: app, findings: findings)
     }
+
+    func isExcluded(_ app: InstalledApp) -> Bool { excluded[app.path] == app.versionKey }
 
     static func homebrew(_ app: InstalledApp, token: String, outdated: Result<[BrewItem], SourceError>) -> Finding {
         switch outdated {

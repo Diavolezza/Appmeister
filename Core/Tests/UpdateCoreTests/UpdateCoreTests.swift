@@ -120,3 +120,11 @@ private let casks = """
     #expect(report.status == .possible && report.headline?.latest == "3.02")
     #expect(catalog.successor(of: old, installedFiles: ["silentknight.app", "silentknight3.app"]) == nil)
 }
+
+@Test func exclusionEndsWithNewInstalledVersion() {
+    let old = app("7.30", "2282")
+    let scanner = Scanner(country: "de", excluded: [old.path: old.versionKey])
+    #expect(scanner.isExcluded(old))
+    #expect(!scanner.isExcluded(app("7.50", "2300")))
+    #expect(!scanner.isExcluded(app("7.30", "2282", name: "Andere")))
+}

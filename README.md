@@ -9,7 +9,8 @@ Native macOS-App, die für alle Apps im Programme-Ordner anzeigt, ob es ein Upda
 - Zu jedem Treffer stehen die Quelle und die Verlässlichkeit (sicher, wahrscheinlich, unsicher)
 - Weichen die Quellen voneinander ab, zeigt ein Klick auf den Pfeil links alle Angaben
 - Apps ohne Update-Quelle erscheinen unter „Nicht prüfbar“
-- Eine Version lässt sich über das Kontextmenü ignorieren, bis die nächste erscheint
+- Eine gemeldete Version lässt sich über das Menü „…“ ignorieren, bis die nächste erscheint
+- Eine App lässt sich von der Prüfung ausnehmen, solange die installierte Version gleich bleibt
 - Veraltete Homebrew-Formeln und Casks mit kopierbarem Befehl
 
 ## Quellen
