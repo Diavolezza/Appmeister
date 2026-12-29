@@ -1,0 +1,53 @@
+import Foundation
+
+/// Versionsangaben auf Seiten der Hersteller, für Apps ohne eigene Update-Adresse einzeln eingetragen
+struct VendorSource {
+    let url: String
+    /// Die erste Klammer enthält die Version. Bei mehreren Treffern gilt die höchste.
+    let pattern: String
+    var confidence = Confidence.high
+    var note: String?
+    var link: String?
+
+    static let known: [String: VendorSource] = [
+        "de.seccommerce.SecSignerMacOS": VendorSource(
+            url: "https://seccommerce.com/download-secsigner-secsign-id/",
+            pattern: #"SecSigner ([0-9.]+) für Mac ?OS ?X"#,
+            link: "https://seccommerce.com/download-secsigner-secsign-id/"),
+        "co.eclecticlight.SilentKnight": VendorSource(
+            url: "https://raw.githubusercontent.com/hoakleyelc/updates/master/eclecticapps.plist",
+            pattern: #"<string>SilentKnight2</string>\s*<key>Version</key>\s*<string>([0-9.]+)<"#,
+            link: "https://eclecticlight.co/lockrattler-systhist/"),
+        "org.python.IDLE": VendorSource(
+            url: "https://endoflife.date/api/python/{major.minor}.json",
+            pattern: #""latest":\s*"([0-9.]+)""#,
+            note: "Gehört zu Python und wird mit dem Python-Installer aktualisiert",
+            link: "https://www.python.org/downloads/macos/"),
+        "org.filezilla-project.filezilla": VendorSource(
+            url: "https://repology.org/api/v1/project/filezilla",
+            pattern: #""version":\s*"([0-9.]+)"[^{}]*"status":\s*"newest""#,
+            confidence: .medium,
+            note: "Angabe von Repology, einem Vergleich vieler Paketquellen",
+            link: "https://filezilla-project.org/download.php?type=client"),
+    ]
+
+    func check(_ app: InstalledApp) async -> Finding {
+        do {
+            guard let old = app.version.flatMap({ AppVersion($0) }) else { throw SourceError("Installierte Version unbekannt") }
+            let minor = old.components.prefix(2).map(String.init).joined(separator: ".")
+            let text = String(decoding: try await Web.get(url.replacing("{major.minor}", with: minor)), as: UTF8.self)
+            guard let latest = try version(in: text), let new = AppVersion(latest) else {
+                throw SourceError("Keine Version auf der Seite des Herstellers gefunden")
+            }
+            return Finding(source: .vendor, confidence: confidence, latest: latest, isNewer: new > old, note: note, link: link)
+        } catch {
+            return Finding(source: .vendor, confidence: .low, error: "\(error)")
+        }
+    }
+
+    func version(in text: String) throws -> String? {
+        try text.matches(of: Regex(pattern, as: (Substring, Substring).self)).map { String($0.output.1) }
+            .compactMap { text in AppVersion(text).map { (text, $0) } }
+            .max { $0.1 < $1.1 }?.0
+    }
+}

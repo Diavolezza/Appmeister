@@ -42,6 +42,8 @@ struct CaskCatalog: Sendable {
         for i in Set([id, file, name].flatMap { index[$0] ?? [] }) {
             let entry = entries[i]
             let strong = entry.uninstallIDs.contains(id), weak = entry.zapNames.contains(id)
+            // Heißt die App im Katalog anders (SilentKnight3.app), ist es ein Nachfolger und kein Update.
+            if !strong, !entry.appNames.isEmpty, !entry.appNames.contains(file) { continue }
             var score = (strong ? 8 : 0) + (weak ? 4 : 0)
             score += entry.appNames.contains(file) ? 6 : 0
             score += entry.names.contains(name) ? 4 : 0

@@ -5,11 +5,12 @@ import UpdateCore
 import UserNotifications
 
 enum Filter: String, CaseIterable, Identifiable {
-    case updates, current, uncheckable, ignored, all
+    case updates, possible, current, uncheckable, ignored, all
     var id: Self { self }
     var title: String {
         switch self {
         case .updates: "Updates"
+        case .possible: "Zu prüfen"
         case .current: "Aktuell"
         case .uncheckable: "Nicht prüfbar"
         case .ignored: "Ignoriert"
@@ -19,6 +20,7 @@ enum Filter: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .updates: "arrow.down.circle"
+        case .possible: "magnifyingglass.circle"
         case .current: "checkmark.circle"
         case .uncheckable: "questionmark.circle"
         case .ignored: "eye.slash"
@@ -100,13 +102,14 @@ final class AppModel {
     // MARK: Auswertung
 
     func isIgnored(_ report: AppReport) -> Bool {
-        report.status == .update && ignored[report.id] == report.decisive?.latest
+        [.update, .possible].contains(report.status) && ignored[report.id] == report.decisive?.latest
     }
 
     func reports(_ filter: Filter) -> [AppReport] {
         (result?.apps ?? []).filter { report in
             switch filter {
             case .updates: report.status == .update && !isIgnored(report)
+            case .possible: report.status == .possible && !isIgnored(report)
             case .current: report.status == .current || report.status == .system
             case .uncheckable: report.status == .uncheckable || report.status == .failed
             case .ignored: isIgnored(report)

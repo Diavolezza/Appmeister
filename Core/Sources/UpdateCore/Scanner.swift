@@ -54,6 +54,7 @@ public struct Scanner: Sendable {
         if !fromStore {
             if let feed = app.feedURL { findings.append(await SparkleSource.check(app, feed: feed)) }
             if let config = app.electronConfig, let hit = await ElectronSource.check(app, config: config) { findings.append(hit) }
+            if let vendor = VendorSource.known[app.bundleID] { findings.append(await vendor.check(app)) }
             if let repo = GitHubSource.known[app.bundleID] { findings.append(await GitHubSource.check(app, repo: repo)) }
         }
         if app.iosItemID == nil {

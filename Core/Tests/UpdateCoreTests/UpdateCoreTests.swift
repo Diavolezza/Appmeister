@@ -65,7 +65,8 @@ private let casks = """
  {"token":"microsoft-word","name":["Microsoft Word"],"version":"16.2","artifacts":[{"zap":[{"trash":["~/Library/Preferences/com.microsoft.Word.plist"]}]}]},
  {"token":"eclipse-java","name":["Eclipse"],"version":"4.42","artifacts":[{"uninstall":[{"quit":"epp.package.java"}]},{"app":["Eclipse.app",{"target":"Eclipse Java.app"}]}]},
  {"token":"eclipse-jee","name":["Eclipse"],"version":"4.42","artifacts":[{"uninstall":[{"quit":"epp.package.jee"}]},{"app":["Eclipse.app"]}]},
- {"token":"fremd","name":["Fremd"],"version":"2","artifacts":[{"uninstall":[{"quit":"com.other"}]},{"app":["Pencil.app"]}]}]
+ {"token":"fremd","name":["Fremd"],"version":"2","artifacts":[{"uninstall":[{"quit":"com.other"}]},{"app":["Pencil.app"]}]},
+ {"token":"silentknight","name":["SilentKnight"],"version":"3.02","artifacts":[{"app":["sk302/SilentKnight3.app"]},{"zap":[{"trash":["~/x/co.eclecticlight.SilentKnight"]}]}]}]
 """
 
 @Test func catalogMatching() throws {
@@ -73,6 +74,7 @@ private let casks = """
     #expect(catalog.match(app("16.1", name: "Microsoft Word", id: "com.microsoft.Word"))?.entry.token == "microsoft-word")
     #expect(catalog.match(app("4.42", name: "Eclipse", id: "epp.package.jee"))?.entry.token == "eclipse-jee")
     #expect(catalog.match(app("1", name: "Pencil", id: "vn.pencil"))?.confidence == .low)
+    #expect(catalog.match(app("2.14", name: "SilentKnight", id: "co.eclecticlight.SilentKnight")) == nil)
     #expect(catalog.match(app("1", name: "Unbekannt", id: "de.unbekannt")) == nil)
 }
 
@@ -91,11 +93,20 @@ private let casks = """
     let store = Finding(source: .appStore, confidence: .high, latest: "1")
     #expect(AppReport(app: app("1"), findings: []).status == .uncheckable)
     #expect(AppReport(app: app("1"), findings: [failed]).status == .failed)
-    #expect(AppReport(app: app("1"), findings: [failed, newer]).status == .update)
+    #expect(AppReport(app: app("1"), findings: [failed, newer]).status == .possible)
+    #expect(AppReport(app: app("1"), findings: [newer, Finding(source: .vendor, confidence: .high, latest: "2", isNewer: true)]).status == .update)
     #expect(AppReport(app: app("1"), findings: [newer, store]).status == .current)
 }
 
 @Test func installedSuccessorIsNoUpdate() {
     #expect(AppStoreSource.successorState("com.apple.Pages", installedIDs: ["com.apple.iWork.Pages"]).isNewer)
     #expect(!AppStoreSource.successorState("com.apple.Pages", installedIDs: ["com.apple.iWork.Pages", "com.apple.Pages"]).isNewer)
+}
+
+@Test func vendorPatterns() throws {
+    let secSigner = try #require(VendorSource.known["de.seccommerce.SecSignerMacOS"])
+    #expect(try secSigner.version(in: "<h3>SecSigner 8.4 für Mac OS X</h3>") == "8.4")
+    let silentKnight = try #require(VendorSource.known["co.eclecticlight.SilentKnight"])
+    let plist = "<string>SilentKnight2</string>\n<key>Version</key>\n<string>2.14</string> <string>SilentKnight3</string>\n<key>Version</key>\n<string>3.02</string>"
+    #expect(try silentKnight.version(in: plist) == "2.14")
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum UpdateSource: String, Codable, Sendable, CaseIterable {
-    case appStore, homebrew, sparkle, electron, github, caskCatalog
+    case appStore, homebrew, sparkle, electron, github, vendor, caskCatalog
 
     public var label: String {
         switch self {
@@ -10,7 +10,8 @@ public enum UpdateSource: String, Codable, Sendable, CaseIterable {
         case .sparkle: "Sparkle"
         case .electron: "Electron"
         case .github: "GitHub"
-        case .caskCatalog: "Cask-Katalog"
+        case .vendor: "Hersteller"
+        case .caskCatalog: "Homebrew-Katalog"
         }
     }
 }
@@ -67,7 +68,9 @@ public struct Finding: Codable, Sendable, Hashable {
 }
 
 public enum AppStatus: String, Codable, Sendable {
-    case update, current, system, uncheckable, failed
+    /// `possible`: Nur der Homebrew-Katalog meldet eine neuere Version. Hersteller verteilen Updates oft in Etappen,
+    /// deshalb kann die App selbst noch keines anbieten.
+    case update, possible, current, system, uncheckable, failed
 }
 
 public struct AppReport: Codable, Sendable, Identifiable, Hashable {
@@ -90,7 +93,10 @@ public struct AppReport: Codable, Sendable, Identifiable, Hashable {
 
     public var status: AppStatus {
         if app.isSystem { return .system }
-        if let decisive { return decisive.isNewer ? .update : .current }
+        if let decisive { 
+            guard decisive.isNewer else { return .current }
+            return decisive.source == .caskCatalog ? .possible : .update
+        }
         return findings.isEmpty ? .uncheckable : .failed
     }
 }

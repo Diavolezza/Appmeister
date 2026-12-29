@@ -23,11 +23,13 @@ Antworten mehrere Quellen, gilt die oberste.
 | Sparkle | `SUFeedURL`, ohne Betaversionen | sicher |
 | Electron | `app-update.yml` in der App | sicher |
 | GitHub | feste Zuordnung in `FeedSources.swift` | sicher |
-| Cask-Katalog | Kennung und Name im öffentlichen Homebrew-Katalog, auch für Apps ohne Homebrew | wahrscheinlich oder unsicher |
+| Hersteller | Versionsangabe auf einer Webseite, je App in `VendorSource.swift` eingetragen | sicher oder wahrscheinlich |
+| Homebrew-Katalog | Kennung und Name im öffentlichen Homebrew-Katalog, auch für Apps ohne Homebrew | wahrscheinlich oder unsicher |
 
 ## Grenzen
 
-- Der Cask-Katalog ist manchmal älter als die installierte Version. Die App meldet dann kein Update und schreibt einen Hinweis dazu.
+- Meldet nur der Homebrew-Katalog eine neuere Version, steht die App unter „Zu prüfen“ und zählt nicht als Update. Manche Hersteller verteilen neue Versionen erst nach und nach.
+- Der Homebrew-Katalog ist manchmal älter als die installierte Version. Die App meldet dann kein Update und schreibt einen Hinweis dazu.
 - Für Keynote, Numbers und Pages bis Version 14 zeigt die App die neuen Store-Apps an, weil die alten nicht mehr im Store stehen. Ist die neue App schon installiert, gilt die alte nicht mehr als Update.
 - Safari wird mit macOS aktualisiert und nicht geprüft.
 - Der tägliche Scan braucht die laufende App. In den Einstellungen gibt es dafür „Beim Anmelden starten“.

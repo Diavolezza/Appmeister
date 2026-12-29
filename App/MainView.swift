@@ -27,6 +27,11 @@ struct MainView: View {
                         .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
                         .padding(8).background(.yellow.opacity(0.2))
                 }
+                if filter == .possible, !reports.isEmpty {
+                    Text("Für diese Apps meldet nur der Homebrew-Katalog eine neuere Version. Bitte in der App selbst nach Updates suchen: Manche Hersteller verteilen neue Versionen erst nach und nach. Diese Apps zählen nicht in der Menüleiste.")
+                        .font(.callout).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                }
                 content
             }
             .navigationTitle((filter ?? .updates).title)
@@ -102,7 +107,7 @@ struct AppRow: View {
             Button("App öffnen") { NSWorkspace.shared.open(URL(filePath: report.app.path)) }
             if model.website(report) != nil { Button("Webseite öffnen") { model.openWebsite(report) } }
             Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: report.app.path)]) }
-            if report.status == .update {
+            if [.update, .possible].contains(report.status) {
                 Divider()
                 Button(model.isIgnored(report) ? "Nicht mehr ignorieren" : "Diese Version ignorieren") { model.toggleIgnore(report) }
             }
@@ -113,6 +118,7 @@ struct AppRow: View {
         let installed = report.app.version ?? "unbekannt"
         switch report.status {
         case .update: return Text("\(installed) → \(report.decisive?.latest ?? "neuer")")
+        case .possible: return Text("\(installed), im Homebrew-Katalog steht \(report.decisive?.latest ?? "eine neuere")")
         case .current: return Text(installed)
         case .system: return Text("\(installed), wird mit macOS aktualisiert")
         case .uncheckable: return Text("\(installed), keine Update-Quelle bekannt")
@@ -138,7 +144,7 @@ struct SourceList: View {
             if report.findings.isEmpty { Text("Keine Quelle gefunden. Bitte in der App selbst nachsehen.") }
             ForEach(report.findings, id: \.self) { finding in
                 HStack(alignment: .firstTextBaseline) {
-                    Text(finding.source.label).frame(width: 95, alignment: .leading)
+                    Text(finding.source.label).frame(width: 120, alignment: .leading)
                     if let error = finding.error {
                         Text(error).foregroundStyle(.orange)
                     } else {
