@@ -19,7 +19,11 @@ public struct Scanner: Sendable {
             guard let brew = Homebrew.executable() else { return [BrewItem]() }
             return try await Homebrew.outdated(brew: brew)
         }
-        let catalogResult = await catalogTask, brewResult = await brewTask
+        async let installedTask = Result.capture {
+            guard let brew = Homebrew.executable() else { return [BrewItem]() }
+            return try await Homebrew.installed(brew: brew)
+        }
+        let catalogResult = await catalogTask, brewResult = await brewTask, installedResult = await installedTask
         if case .failure(let error) = catalogResult { warnings.append("Cask-Katalog nicht erreichbar: \(error)") }
         if case .failure(let error) = brewResult { warnings.append("Homebrew nicht abfragbar: \(error)") }
         await progress(0.3)
@@ -28,7 +32,11 @@ public struct Scanner: Sendable {
         let reports = await check(apps, catalog: catalog, brew: brewResult, progress: progress)
         let tokens = Set(apps.compactMap(\.caskToken))
         let rest = ((try? brewResult.get()) ?? []).filter { !($0.isCask && tokens.contains($0.name)) }
-        return ScanResult(date: .now, apps: reports, brew: rest, warnings: warnings)
+        var packages: [BrewItem]?
+        if let installed = try? installedResult.get(), let outdated = try? brewResult.get() {
+            packages = Homebrew.merge(installed, outdated: outdated)
+        }
+        return ScanResult(date: .now, apps: reports, brew: rest, brewInstalled: packages, warnings: warnings)
     }
 
     private func check(_ apps: [InstalledApp], catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>,

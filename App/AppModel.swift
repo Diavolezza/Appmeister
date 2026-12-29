@@ -5,12 +5,13 @@ import UpdateCore
 import UserNotifications
 
 enum Filter: String, CaseIterable, Identifiable {
-    case updates, current, uncheckable, ignored, all
+    case updates, current, homebrew, uncheckable, ignored, all
     var id: Self { self }
     var title: String {
         switch self {
         case .updates: "Updates"
         case .current: "Aktuell"
+        case .homebrew: "Homebrew"
         case .uncheckable: "Nicht prüfbar"
         case .ignored: "Ausgenommen"
         case .all: "Alle Apps"
@@ -20,6 +21,7 @@ enum Filter: String, CaseIterable, Identifiable {
         switch self {
         case .updates: "arrow.down.circle"
         case .current: "checkmark.circle"
+        case .homebrew: "mug"
         case .uncheckable: "questionmark.circle"
         case .ignored: "eye.slash"
         case .all: "square.grid.2x2"
@@ -62,7 +64,8 @@ final class AppModel {
                 self?.scheduleCheck()
             }
         }
-        if result == nil { startScan() } else { scheduleCheck() }
+        // Ergebnisse älterer Programmversionen enthalten die Homebrew-Pakete noch nicht.
+        if result?.brewInstalled == nil { startScan() } else { scheduleCheck() }
     }
 
     // MARK: Scan
@@ -112,6 +115,7 @@ final class AppModel {
             return switch filter {
             case .updates: report.status == .update && !isIgnored(report)
             case .current: report.status == .current || report.status == .system
+            case .homebrew: false
             case .uncheckable: report.status == .uncheckable || report.status == .failed
             case .ignored: isIgnored(report)
             case .all: true
@@ -124,13 +128,29 @@ final class AppModel {
         (result?.apps ?? []).filter { $0.status == .possible && !isIgnored($0) && !isExcluded($0) }
     }
 
-    /// „Nicht prüfbar“ erscheint nur, wenn es solche Apps gibt.
-    var visibleFilters: [Filter] { Filter.allCases.filter { $0 != .uncheckable || !reports($0).isEmpty } }
+    /// „Nicht prüfbar“ und „Homebrew“ erscheinen nur, wenn es dort Einträge gibt.
+    var visibleFilters: [Filter] {
+        Filter.allCases.filter { filter in
+            switch filter {
+            case .uncheckable: !reports(filter).isEmpty
+            case .homebrew: !brewInstalled.isEmpty
+            default: true
+            }
+        }
+    }
+
+    var brewInstalled: [BrewItem] { result?.brewInstalled ?? [] }
 
     var brewItems: [BrewItem] { result?.brew ?? [] }
     var updateCount: Int { reports(.updates).count + brewItems.filter { !$0.pinned }.count }
 
-    func count(_ filter: Filter) -> Int { filter == .updates ? updateCount : reports(filter).count }
+    func count(_ filter: Filter) -> Int {
+        switch filter {
+        case .updates: updateCount
+        case .homebrew: brewInstalled.count
+        default: reports(filter).count
+        }
+    }
 
     func isExcluded(_ report: AppReport) -> Bool { excluded[report.id] == report.app.versionKey }
 

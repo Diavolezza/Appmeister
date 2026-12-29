@@ -123,6 +123,7 @@ public struct BrewItem: Codable, Sendable, Identifiable, Hashable {
     public var latest: String
     public var isCask: Bool
     public var pinned: Bool
+    public var isOutdated: Bool { installed != latest }
 }
 
 public struct ScanResult: Codable, Sendable {
@@ -130,5 +131,7 @@ public struct ScanResult: Codable, Sendable {
     public var apps: [AppReport]
     /// Veraltete Formeln sowie Casks, die keine App im Programme-Ordner haben
     public var brew: [BrewItem]
+    /// Alle installierten Formeln und Casks. Fehlt in Ergebnissen älterer Programmversionen und nach einem Fehler.
+    public var brewInstalled: [BrewItem]?
     public var warnings: [String]
 }

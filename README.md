@@ -11,7 +11,7 @@ Native macOS-App, die für alle Apps im Programme-Ordner anzeigt, ob es ein Upda
 - Apps ohne Update-Quelle erscheinen unter „Nicht prüfbar“. Der Eintrag fehlt, solange es keine solchen Apps gibt
 - Eine gemeldete Version lässt sich über das Menü „…“ überspringen, bis die nächste erscheint
 - Eine App lässt sich von der Prüfung ausnehmen, solange die installierte Version gleich bleibt
-- Veraltete Homebrew-Formeln und Casks mit kopierbarem Befehl
+- Veraltete Homebrew-Formeln und Casks mit kopierbarem Befehl, dazu eine Liste aller installierten Pakete
 
 ## Quellen
 

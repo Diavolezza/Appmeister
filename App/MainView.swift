@@ -12,8 +12,12 @@ struct MainView: View {
         reports.filter { search.isEmpty || $0.app.name.localizedCaseInsensitiveContains(search) }
     }
     private var brew: [BrewItem] {
-        guard filter == .updates || filter == .all else { return [] }
-        return model.brewItems.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
+        let items = switch filter {
+        case .updates, .all: model.brewItems
+        case .homebrew: model.brewInstalled
+        default: [BrewItem]()
+        }
+        return items.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
     }
 
     var body: some View {
@@ -37,7 +41,7 @@ struct MainView: View {
         .onChange(of: model.visibleFilters) { _, visible in
             if let filter, !visible.contains(filter) { self.filter = .updates }
         }
-        .searchable(text: $search, prompt: "App suchen")
+        .searchable(text: $search, prompt: filter == .homebrew ? "Paket suchen" : "App suchen")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 if model.isScanning {
@@ -66,6 +70,8 @@ struct MainView: View {
                 ContentUnavailableView(filter == .updates ? "Keine Updates gefunden" : "Keine Einträge",
                                        systemImage: filter == .updates ? "checkmark.circle" : "tray")
             }
+        } else if filter == .homebrew {
+            brewList
         } else {
             List {
                 if !reports.isEmpty {
@@ -83,6 +89,31 @@ struct MainView: View {
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     } header: {
                         Text("Möglicherweise neuer")
+                    }
+                }
+            }
+        }
+    }
+}
+
+extension MainView {
+    private var brewList: some View {
+        List {
+            let outdated = brew.filter(\.isOutdated)
+            Section("Updates") {
+                if outdated.isEmpty {
+                    Label("Alle Pakete sind aktuell", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+                }
+                ForEach(outdated) { BrewRow(item: $0) }
+            }
+            ForEach([true, false], id: \.self) { isCask in
+                let items = brew.filter { $0.isCask == isCask && !$0.isOutdated }
+                if !items.isEmpty {
+                    Section(isCask ? "Casks (\(items.count))" : "Formeln (\(items.count))") {
+                        ForEach(items) { item in
+                            LabeledContent(item.name) { Text(item.installed.split(separator: ",").first.map(String.init) ?? "").monospacedDigit() }
+                                .textSelection(.enabled)
+                        }
                     }
                 }
             }

@@ -181,3 +181,13 @@ private let casks = """
     let html = #"<a href="x/HUEIntuitionWIN.zip">HUE Intuition version 3.0.0.0 (Windows)</a><a href="x/HUEIntuitionMAC.zip">HUE Intuition version 2.0.0.4 (macOS)</a><a href="x/HUEIntuitionMAC-QT.zip">HUE Intuition version 9.7.1.9 (alt)</a>"#
     #expect(try source.version(in: html) == "2.0.0.4")
 }
+
+@Test func brewInstalledPackages() {
+    let list = Homebrew.parseList(Data("jq 1.6 1.7\nxz 5.8\n".utf8), isCask: false)
+        + Homebrew.parseList(Data("hex 3.9.0\n".utf8), isCask: true)
+    #expect(list.map(\.installed) == ["1.7", "5.8", "3.9.0"])
+    let outdated = [BrewItem(name: "anomalyco/tap/hex", installed: "3.9.0", latest: "3.9.1", isCask: true, pinned: false)]
+    let merged = Homebrew.merge(list, outdated: outdated)
+    #expect(merged.count == 3)
+    #expect(merged.filter(\.isOutdated).map(\.latest) == ["3.9.1"])
+}

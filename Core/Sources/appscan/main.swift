@@ -10,6 +10,7 @@ for report in result.apps.sorted(by: { $0.status.rawValue < $1.status.rawValue }
     }
     print(pad(report.status.rawValue, 12), pad(report.app.name, 24), pad(report.app.version ?? "-", 22), sources.joined(separator: "; "))
 }
+print("homebrew:", result.brewInstalled?.count ?? 0, "Pakete")
 for item in result.brew { print("brew", item.name, item.installed, "->", item.latest) }
 for warning in result.warnings { print("WARNUNG", warning) }
 print(Dictionary(grouping: result.apps, by: \.status).map { "\($0.key.rawValue): \($0.value.count)" }.sorted().joined(separator: ", "))

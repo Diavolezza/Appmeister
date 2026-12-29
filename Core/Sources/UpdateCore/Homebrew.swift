@@ -11,6 +11,28 @@ enum Homebrew {
         return try parse(data)
     }
 
+    static func installed(brew: String) async throws -> [BrewItem] {
+        async let formulae = run(brew, ["list", "--formula", "--versions"])
+        async let casks = run(brew, ["list", "--cask", "--versions"])
+        return try await parseList(formulae, isCask: false) + parseList(casks, isCask: true)
+    }
+
+    /// Eine Zeile je Paket: Name, dann alle installierten Versionen
+    static func parseList(_ data: Data, isCask: Bool) -> [BrewItem] {
+        String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap { line in
+            let parts = line.split(separator: " ").map(String.init)
+            guard parts.count > 1, let version = parts.last else { return nil }
+            return BrewItem(name: parts[0], installed: version, latest: version, isCask: isCask, pinned: false)
+        }
+    }
+
+    /// Ersetzt veraltete Pakete durch die Angaben aus `brew outdated`. Dort steht der Name manchmal mit Tap davor.
+    static func merge(_ installed: [BrewItem], outdated: [BrewItem]) -> [BrewItem] {
+        installed.map { item in
+            outdated.first { $0.isCask == item.isCask && $0.name.split(separator: "/").last.map(String.init) == item.name } ?? item
+        }
+    }
+
     static func parse(_ data: Data) throws -> [BrewItem] {
         struct Item: Decodable {
             let name: String
