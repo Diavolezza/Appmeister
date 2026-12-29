@@ -11,8 +11,12 @@ Unter [Releases](https://github.com/Diavolezza/OSXAppUpdater/releases/latest) di
 Oder mit Homebrew:
 
 ```bash
-brew install --cask diavolezza/tap/osxappupdater
+brew tap diavolezza/tap
+brew trust --cask diavolezza/tap/osxappupdater
+brew install --cask osxappupdater
 ```
+
+Homebrew lädt Casks aus fremden Taps erst nach einer Freigabe, daher die Zeile mit `brew trust`.
 
 ## Funktionen
 

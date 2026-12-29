@@ -11,8 +11,12 @@ Download the ZIP file from [Releases](https://github.com/Diavolezza/OSXAppUpdate
 Or with Homebrew:
 
 ```bash
-brew install --cask diavolezza/tap/osxappupdater
+brew tap diavolezza/tap
+brew trust --cask diavolezza/tap/osxappupdater
+brew install --cask osxappupdater
 ```
+
+Homebrew loads casks from third-party taps only after you trust them, hence the `brew trust` line.
 
 ## Features
 
