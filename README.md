@@ -2,6 +2,10 @@
 
 Native macOS-App, die für alle Apps im Programme-Ordner anzeigt, ob es ein Update gibt. Sie installiert nichts. Aus der Liste heraus lässt sich die jeweilige App starten oder ihre Seite im App Store öffnen.
 
+## Installation
+
+Unter [Releases](https://github.com/Diavolezza/OSXAppUpdater/releases/latest) die ZIP-Datei laden, entpacken und `OSXAppUpdater.app` in den Programme-Ordner ziehen. Die App ist mit einer Developer ID signiert und von Apple beglaubigt. Voraussetzung ist macOS 15 oder neuer.
+
 ## Funktionen
 
 - Scan von Hand oder einmal am Tag ab einer einstellbaren Uhrzeit
@@ -52,6 +56,8 @@ Bauen, nach „Programme“ kopieren und starten:
 ```bash
 tools/install.sh
 ```
+
+Eine beglaubigte Version für die Weitergabe baut `tools/release.sh`. Dafür muss Xcode mit einem Entwicklerkonto angemeldet sein.
 
 Die Erkennung liegt im Swift-Paket `Core` und läuft auch ohne Oberfläche:
 
