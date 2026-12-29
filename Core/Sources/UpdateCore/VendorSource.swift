@@ -32,6 +32,12 @@ struct VendorSource {
             url: "https://ffc-static-cdn.oobesaas.adobe.com/features/v3/macarm64/ccdConfig.xml",
             pattern: #"ccd\.fw\.update\.greenline\.latest[^{]{0,80}\{\s*"version":\s*"([0-9.]+)"#,
             link: "https://helpx.adobe.com/creative-cloud/release-note/cc-release-notes.html"),
+        "Sonargraph": VendorSource(
+            url: "https://eclipse.hello2morrow.com/doc/standalone/content/index.html",
+            pattern: #"class="subtitle">Version ([0-9.]+)<"#,
+            confidence: .medium,
+            note: "Version des Handbuchs, der Download verlangt eine Anmeldung",
+            link: "https://www.hello2morrow.com/products/sonargraph"),
         "org.python.IDLE": VendorSource(
             url: "https://endoflife.date/api/python/{major.minor}.json",
             pattern: #""latest":\s*"([0-9.]+)""#,
