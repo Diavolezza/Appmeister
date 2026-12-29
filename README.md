@@ -66,3 +66,7 @@ cd Core
 swift test
 swift run appscan
 ```
+
+## Lizenz
+
+[MIT](LICENSE)

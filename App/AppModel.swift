@@ -166,7 +166,7 @@ final class AppModel {
     func count(_ filter: Filter) -> Int {
         switch filter {
         case .updates: updateCount
-        case .homebrew: brewInstalled.count
+        case .homebrew: brewInstalled.filter(\.isOutdated).count   // wie bei „Updates“: nur, was zu tun ist
         default: reports(filter).count
         }
     }

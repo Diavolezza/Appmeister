@@ -32,7 +32,7 @@ struct HelpView: View {
         Topic(title: "Listen", symbol: "sidebar.left", lines: [
             "**Updates:** Apps und Homebrew-Pakete mit einer neueren Version.",
             "**Möglicherweise neuer:** Abschnitt unter den Updates. Hier meldet nur der Homebrew-Katalog eine neuere Version, oder es gibt eine Nachfolge-App. Bitte in der App selbst nachsehen. Ist die App nach sieben Tagen noch nicht aktuell, zählt sie als Update.",
-            "**Homebrew:** alle installierten Casks und Formeln. Bei veralteten Paketen kopiert der Knopf rechts den Befehl für das Terminal.",
+            "**Homebrew:** alle installierten Casks und Formeln, die Zahl links zählt nur veraltete Pakete. Bei diesen kopiert der Knopf rechts den Befehl für das Terminal.",
             "**Nicht prüfbar:** Apps ohne bekannte Update-Quelle oder mit fehlgeschlagener Abfrage. Der Eintrag erscheint nur bei Bedarf.",
             "**Ausgenommen:** übersprungene Versionen und nicht geprüfte Apps.",
         ]),
