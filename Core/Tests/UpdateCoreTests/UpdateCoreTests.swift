@@ -94,3 +94,8 @@ private let casks = """
     #expect(AppReport(app: app("1"), findings: [failed, newer]).status == .update)
     #expect(AppReport(app: app("1"), findings: [newer, store]).status == .current)
 }
+
+@Test func installedSuccessorIsNoUpdate() {
+    #expect(AppStoreSource.successorState("com.apple.Pages", installedIDs: ["com.apple.iWork.Pages"]).isNewer)
+    #expect(!AppStoreSource.successorState("com.apple.Pages", installedIDs: ["com.apple.iWork.Pages", "com.apple.Pages"]).isNewer)
+}

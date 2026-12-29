@@ -2,6 +2,8 @@ import Foundation
 
 struct AppStoreSource {
     let country: String
+    /// Kennungen aller installierten Apps, um einen schon installierten Nachfolger zu erkennen
+    var installedIDs: Set<String> = []
 
     /// Apps, die Apple unter neuer Kennung neu veröffentlicht hat. Die alte Kennung liefert keine Treffer mehr.
     static let successors = [
@@ -39,14 +41,19 @@ struct AppStoreSource {
             if let newID = Self.successors[app.bundleID], let entry = try await lookup("bundleId=\(newID)&entity=macSoftware") {
                 let page = try? await macVersionFromPage(entry.trackId)
                 var result = finding(app, entry: entry, latest: page ?? entry.version)
-                result.isNewer = true
-                result.note = "Im App Store als neue App. Die installierte Version bekommt keine Updates mehr."
+                (result.isNewer, result.note) = Self.successorState(newID, installedIDs: installedIDs)
                 return result
             }
             throw SourceError("Nicht mehr im App Store")
         } catch {
             return Finding(source: .appStore, confidence: .low, error: "\(error)")
         }
+    }
+
+    static func successorState(_ newID: String, installedIDs: Set<String>) -> (isNewer: Bool, note: String) {
+        installedIDs.contains(newID)
+            ? (false, "Die neue App ist schon installiert. Diese alte Version bekommt keine Updates mehr.")
+            : (true, "Im App Store als neue App. Die installierte Version bekommt keine Updates mehr.")
     }
 
     private func finding(_ app: InstalledApp, entry: Entry, latest: String) -> Finding {

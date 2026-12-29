@@ -30,24 +30,25 @@ public struct Scanner: Sendable {
 
     private func check(_ apps: [InstalledApp], catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>,
                        progress: @escaping @Sendable (Double) async -> Void) async -> [AppReport] {
-        await withTaskGroup(of: AppReport.self) { group in
+        let installedIDs = Set(apps.map(\.bundleID))
+        return await withTaskGroup(of: AppReport.self) { group in
             var queue = apps.makeIterator()
-            for _ in 0..<8 { if let app = queue.next() { group.addTask { await check(app, catalog: catalog, brew: brew) } } }
+            for _ in 0..<8 { if let app = queue.next() { group.addTask { await check(app, installedIDs: installedIDs, catalog: catalog, brew: brew) } } }
             var reports: [AppReport] = []
             while let report = await group.next() {
                 reports.append(report)
                 await progress(0.3 + 0.7 * Double(reports.count) / Double(apps.count))
-                if let app = queue.next() { group.addTask { await check(app, catalog: catalog, brew: brew) } }
+                if let app = queue.next() { group.addTask { await check(app, installedIDs: installedIDs, catalog: catalog, brew: brew) } }
             }
             return reports.sorted { $0.app.name.localizedStandardCompare($1.app.name) == .orderedAscending }
         }
     }
 
-    private func check(_ app: InstalledApp, catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>) async -> AppReport {
+    private func check(_ app: InstalledApp, installedIDs: Set<String>, catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>) async -> AppReport {
         guard !app.isSystem else { return AppReport(app: app, findings: []) }
         var findings: [Finding] = []
         let fromStore = app.hasStoreReceipt || app.iosItemID != nil
-        if fromStore { findings.append(await AppStoreSource(country: country).check(app)) }
+        if fromStore { findings.append(await AppStoreSource(country: country, installedIDs: installedIDs).check(app)) }
         if let token = app.caskToken { findings.append(Self.homebrew(app, token: token, outdated: brew)) }
         // Store-Versionen aktualisieren sich nicht über die Adresse des Herstellers.
         if !fromStore {
