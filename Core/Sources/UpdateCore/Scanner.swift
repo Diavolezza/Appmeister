@@ -10,13 +10,14 @@ public struct Scanner: Sendable {
         self.country = (country ?? Locale.current.region?.identifier ?? "US").lowercased()
     }
 
-    public func scan(progress: @escaping @Sendable (Double) async -> Void = { _ in }) async -> ScanResult {
+    /// `refreshSources`: für einen Scan von Hand, damit neu aufgenommene Apps sofort erkannt werden
+    public func scan(refreshSources: Bool = false, progress: @escaping @Sendable (Double) async -> Void = { _ in }) async -> ScanResult {
         let apps = AppInventory.scan()
         var warnings: [LocalText] = []
 
         async let catalogTask = Result.capture { try await CaskCatalog.load(maxAge: 3600) }
         async let brewTask = brewState()
-        async let sourceTask = SourceList.load()
+        async let sourceTask = SourceList.load(refresh: refreshSources)
         let catalogResult = await catalogTask, (brewResult, installedResult) = await brewTask
         if case .failure(let error) = catalogResult { warnings.append(LocalText("Cask-Katalog nicht erreichbar: \(error)", "Cask catalog not reachable: \(error.text.en)")) }
         if case .failure(let error) = brewResult { warnings.append(LocalText("Homebrew nicht abfragbar: \(error)", "Homebrew could not be queried: \(error.text.en)")) }

@@ -124,7 +124,7 @@ final class AppModel {
         isScanning = true
         progress = 0
         Task {
-            var new = await Scanner(excluded: excluded).scan { value in await MainActor.run { self.progress = value } }
+            var new = await Scanner(excluded: excluded).scan(refreshSources: !daily) { value in await MainActor.run { self.progress = value } }
             isScanning = false
             if new.isIncomplete == true {
                 lastFailure = .now

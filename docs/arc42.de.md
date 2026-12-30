@@ -160,7 +160,7 @@ Die App liegt unter `/Applications`, dazu kommen drei Ablagen im Benutzerordner:
 |---|---|---|
 | Apps nur anzeigen, nicht selbst austauschen. Ausnahme ist Homebrew. | Die Update-Funktion der App kennt Lizenz, Staffelung und Signatur besser. | Ein Update braucht einen Klick in der jeweiligen App. |
 | Meldet nur der Katalog eine neue Version, zählt sie erst nach sieben Tagen als Update. | Hersteller verteilen Updates in Etappen, die App bietet es dann noch nicht an. | Eigener Abschnitt „Möglicherweise neuer“ |
-| Quellenliste im Repository | Neue Apps lassen sich ergänzen, ohne eine Version zu veröffentlichen. | Eine Anfrage am Tag an GitHub |
+| Quellenliste im Repository | Neue Apps lassen sich ergänzen, ohne eine Version zu veröffentlichen. | Eine Anfrage am Tag und je Scan von Hand an GitHub |
 | `brew` als Programm aufrufen | Homebrew hat keine stabile Programmierschnittstelle, die JSON-Ausgabe ist dokumentiert. | Passwortabfragen sind nicht möglich, solche Pakete brauchen das Terminal. |
 | Vorabversionen nur anzeigen, wenn selbst eine installiert ist | Wer die stabile Version nutzt, will keine Beta. | Der Kanal wird aus der installierten Version abgeleitet. |
 | Meldungen über GitHub oder Mail statt automatisch | Datensparsamkeit | Der Benutzer sieht und verschickt den Entwurf selbst. |

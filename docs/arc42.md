@@ -160,7 +160,7 @@ The app is located in `/Applications`. It also uses three places in the user fol
 |---|---|---|
 | Only show updates for apps, do not replace apps. Homebrew is the exception. | The update function of the app knows license, staged rollout and signature better. | An update takes a click in the app itself. |
 | If only the catalog reports a new version, it counts as an update after seven days. | Vendors roll out updates in stages, so the app may not offer it yet. | Separate section “Possibly newer” |
-| Source list in the repository | New apps can be added without publishing a version. | One request per day to GitHub |
+| Source list in the repository | New apps can be added without publishing a version. | One request to GitHub per day and per manual scan |
 | Run `brew` as a program | Homebrew has no stable programming interface, its JSON output is documented. | Password prompts are not possible, such packages need Terminal. |
 | Show pre-releases only if one is installed | Users of the stable version do not want a beta. | The channel is derived from the installed version. |
 | Reports through GitHub or email instead of automatic ones | Data economy | Users see the draft and send it themselves. |
