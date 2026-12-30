@@ -32,31 +32,10 @@ struct MainView: View {
             }
             .navigationTitle((filter ?? .updates).title)
             .navigationSubtitle(subtitle)
+            .modifier(MainToolbar())
         }
         .onChange(of: model.visibleFilters) { _, visible in
             if let filter, !visible.contains(filter) { self.filter = .updates }
-        }
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                if model.hasStoreUpdates {
-                    Button(t("App-Store-Updates", "App Store Updates"), systemImage: "bag") { model.openStoreUpdates() }
-                        .labelStyle(.titleAndIcon)
-                        .help(t("Update-Seite im App Store öffnen", "Open the updates page in the App Store"))
-                }
-                if !model.upgradable.isEmpty {
-                    Button(t("Homebrew aktualisieren", "Upgrade Homebrew"), systemImage: "mug") { model.upgrade(model.upgradable) }
-                        .labelStyle(.titleAndIcon).disabled(model.isUpgrading)
-                        .help(t("Alle veralteten Homebrew-Pakete aktualisieren", "Upgrade all outdated Homebrew packages"))
-                }
-            }
-            ToolbarItem(placement: .primaryAction) {
-                if model.isScanning {
-                    ProgressView(value: model.progress).frame(width: 90).padding(.horizontal, 6)
-                } else {
-                    Button(t("Scannen", "Scan"), systemImage: "arrow.clockwise") { model.startScan() }
-                        .help(t("Alle Quellen abfragen", "Check all sources"))
-                }
-            }
         }
     }
 
@@ -474,5 +453,56 @@ struct BrewRow: View {
             if !item.pinned { UpgradeButton(item: item) }
         }
         .padding(.vertical, 3)
+    }
+}
+
+/// Ab macOS 26 liegen benachbarte Knöpfe auf einer gemeinsamen Fläche und sehen aus wie einer. Abstände trennen sie.
+private struct MainToolbar: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    // Gehört an die Detailansicht. An der ganzen `NavigationSplitView` bleiben die Abstände wirkungslos.
+    func body(content: Content) -> some View {
+        if #available(macOS 26, *) {
+            content.toolbar {
+                if model.hasStoreUpdates {
+                    ToolbarItem(placement: .primaryAction) { storeButton }
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
+                }
+                if !model.upgradable.isEmpty {
+                    ToolbarItem(placement: .primaryAction) { homebrewButton }
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
+                }
+                ToolbarItem(placement: .primaryAction) { scanButton }
+            }
+        } else {
+            content.toolbar {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if model.hasStoreUpdates { storeButton }
+                    if !model.upgradable.isEmpty { homebrewButton }
+                    scanButton
+                }
+            }
+        }
+    }
+
+    private var storeButton: some View {
+        Button(t("App-Store-Updates", "App Store Updates"), systemImage: "bag") { model.openStoreUpdates() }
+            .labelStyle(.titleAndIcon)
+            .help(t("Update-Seite im App Store öffnen", "Open the updates page in the App Store"))
+    }
+
+    private var homebrewButton: some View {
+        Button(t("Homebrew aktualisieren", "Upgrade Homebrew"), systemImage: "mug") { model.upgrade(model.upgradable) }
+            .labelStyle(.titleAndIcon).disabled(model.isUpgrading)
+            .help(t("Alle veralteten Homebrew-Pakete aktualisieren", "Upgrade all outdated Homebrew packages"))
+    }
+
+    @ViewBuilder private var scanButton: some View {
+        if model.isScanning {
+            ProgressView(value: model.progress).frame(width: 90).padding(.horizontal, 6)
+        } else {
+            Button(t("Scannen", "Scan"), systemImage: "arrow.clockwise") { model.startScan() }
+                .help(t("Alle Quellen abfragen", "Check all sources"))
+        }
     }
 }
