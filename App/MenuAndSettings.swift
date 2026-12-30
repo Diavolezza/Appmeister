@@ -7,27 +7,48 @@ struct MenuContent: View {
 
     var body: some View {
         let updates = model.reports(.updates)
+        let packages = model.brewItems.filter { !$0.pinned }
         if model.isScanning {
             Text(t("Scan läuft", "Scanning"))
         } else if model.updateCount == 0 {
             Text(model.result == nil ? t("Noch kein Scan", "No scan yet") : t("Keine Updates gefunden", "No updates found"))
         }
-        ForEach(updates.prefix(12)) { report in
-            Button("\(report.app.name) \(report.decisive?.latest ?? "")") { model.open(report) }
+        if !updates.isEmpty {
+            Section(t("Apps mit Update", "Apps with Updates")) {
+                ForEach(updates.prefix(limit)) { report in
+                    Button("\(report.app.name) \(report.decisive?.latest ?? "")") { model.open(report) }
+                }
+                more(updates.count)
+            }
         }
-        if model.updateCount > min(updates.count, 12) {
-            Text(t("Weitere im Fenster: \(model.updateCount - min(updates.count, 12))", "More in the window: \(model.updateCount - min(updates.count, 12))"))
+        if !packages.isEmpty {
+            Section(t("Homebrew-Pakete mit Update", "Homebrew Packages with Updates")) {
+                ForEach(packages.prefix(limit)) { item in
+                    Button("\(item.name) \(item.latest)") { openMain() }
+                }
+                more(packages.count)
+            }
         }
         Divider()
-        Button(t("Fenster öffnen", "Open Window")) {
-            openWindow(id: "main")
-            NSApp.activate()
-        }
+        Button(t("Fenster öffnen", "Open Window")) { openMain() }
         Button(t("Jetzt scannen", "Scan Now")) { model.startScan() }.disabled(model.isScanning)
         SettingsLink { Text(t("Einstellungen", "Settings")) }
         HelpButton()
         Divider()
         Button(t("Beenden", "Quit")) { NSApp.terminate(nil) }
+    }
+
+    private let limit = 12
+
+    @ViewBuilder private func more(_ count: Int) -> some View {
+        if count > limit {
+            Button(t("\(count - limit) weitere anzeigen", "Show \(count - limit) More")) { openMain() }
+        }
+    }
+
+    private func openMain() {
+        openWindow(id: "main")
+        NSApp.activate()
     }
 }
 

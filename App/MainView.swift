@@ -203,7 +203,8 @@ struct AppRow: View {
                     Button(report.decisive?.source == .appStore ? "App Store" : t("Öffnen", "Open")) { model.open(report) }
                         .help(report.decisive?.source == .appStore ? t("Im App Store zeigen", "Show in the App Store") : t("App starten und dort aktualisieren", "Launch the app and update it there"))
                 }
-                Menu { actions } label: { Image(systemName: "ellipsis") }
+                // Als Text gesetzt hat das Symbol die Zeilenhöhe der anderen Knöpfe, als Bild wäre der Knopf niedriger.
+                Menu { actions } label: { Text(Image(systemName: "ellipsis")) }
                     .menuIndicator(.hidden).fixedSize().accessibilityLabel(t("Weitere Aktionen", "More actions"))
             }
             if let cask = model.cask(for: report) { UpgradeError(item: cask).padding(.leading, 66) }
