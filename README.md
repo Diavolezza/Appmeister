@@ -28,6 +28,7 @@ Homebrew loads casks from third-party taps only after you trust them, hence the 
 - Skip a reported version until the next one appears
 - Exclude an app from checking as long as the installed version stays the same
 - Upgrade outdated Homebrew formulae and casks one by one or all at once, plus a list of all installed packages
+- Hand apps downloaded from websites over to Homebrew, if Homebrew has the same version and the app does not update itself
 - A button opens the updates page in the App Store, where you can update all store apps at once
 - Updated apps and Homebrew packages disappear from the list without a new scan
 - An orange dot in the sidebar marks lists with open updates

@@ -257,6 +257,32 @@ final class AppModel {
         await recheckChanged()
     }
 
+    /// Stand der Übergaben an Homebrew, der Schlüssel ist die Kennung des Eintrags
+    private(set) var adoptions: [String: Upgrade] = [:]
+
+    func adopt(_ report: AppReport) async {
+        guard let cask = report.adoptableCask, adoptions[report.id] != .running else { return }
+        adoptions[report.id] = .running
+        let scanner = Scanner(excluded: excluded)
+        if let failure = await scanner.adopt(cask: cask) {
+            adoptions[report.id] = .failed(failure)
+            return
+        }
+        var app = report.app
+        app.caskToken = cask
+        let known = result?.apps.map(\.app) ?? []
+        let checked = await scanner.recheck([app], known: known).first
+        let packages = await scanner.packages(known.map { $0.id == app.id ? app : $0 })
+        adoptions[report.id] = nil
+        guard var new = result, let checked, let index = new.apps.firstIndex(where: { $0.id == checked.id }) else { return }
+        new.apps[index] = checked
+        if let packages {
+            new.brew = packages.brew
+            new.brewInstalled = packages.installed
+        }
+        apply(new)
+    }
+
     private func runningApp(of item: BrewItem) -> String? {
         guard item.isCask else { return nil }
         if item.isSelf { return "Appmeister" }

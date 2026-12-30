@@ -84,6 +84,8 @@ public struct AppReport: Codable, Sendable, Identifiable, Hashable {
     public var id: String { app.path }
     public var app: InstalledApp
     public var findings: [Finding]
+    /// Cask, dem sich die App übergeben lässt. Danach kann Homebrew sie aktualisieren.
+    public var adoptableCask: String?
 
     public init(app: InstalledApp, findings: [Finding]) {
         self.app = app

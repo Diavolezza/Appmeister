@@ -10,6 +10,7 @@ struct CaskEntry: Sendable {
     var uninstallIDs: Set<String>
     /// Dateinamen aus den Aufräumregeln: schwacher Beleg, weil auch fremde Kennungen vorkommen
     var zapNames: Set<String>
+    var updatesItself = false
 }
 
 /// Der öffentliche Katalog aller Homebrew-Casks. Er hilft auch bei Apps, die ohne Homebrew installiert wurden.
@@ -54,6 +55,16 @@ struct CaskCatalog: Sendable {
             if better { best = (entry, score, strong || weak) }
         }
         return best.map { ($0.entry, $0.byID ? .medium : .low) }
+    }
+
+    /// Cask, der genau die installierte Version enthält. Apps, die sich selbst aktualisieren, haben davon keinen Nutzen.
+    func adoptable(_ app: InstalledApp) -> String? {
+        let file = (app.path as NSString).lastPathComponent.lowercased()
+        // Gibt es mehrere Casks mit demselben Dateinamen (Eclipse), bleibt offen, welcher der richtige ist.
+        let candidates = Set(index[file] ?? []).map { entries[$0] }.filter { $0.appNames.contains(file) && !$0.token.contains("@") }
+        guard let entry = match(app)?.entry, candidates.map(\.token) == [entry.token], !entry.updatesItself,
+              entry.version.split(separator: ",").first.map(String.init) == app.version else { return nil }
+        return entry.token
     }
 
     /// Findet eine neuere App desselben Herstellers mit anderem Dateinamen, etwa SilentKnight3.app zu SilentKnight.app.
@@ -102,6 +113,7 @@ struct CaskCatalog: Sendable {
         if let depth = versionDepth[token] { version = version.split(separator: ".").prefix(depth).joined(separator: ".") }
         var entry = CaskEntry(token: token, version: version, homepage: raw["homepage"] as? String,
                               names: [normalize(token)], appNames: [], uninstallIDs: [], zapNames: [])
+        entry.updatesItself = raw["auto_updates"] as? Bool == true
         for name in raw["name"] as? [String] ?? [] { entry.names.insert(normalize(name)) }
         for artifact in raw["artifacts"] as? [[String: Any]] ?? [] {
             if let apps = artifact["app"] {

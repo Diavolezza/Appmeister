@@ -58,6 +58,16 @@ public struct Scanner: Sendable {
         return nil
     }
 
+    /// Übergibt eine vorhandene App an Homebrew. Liefert die Fehlermeldung oder nil, wenn alles geklappt hat.
+    public func adopt(cask: String) async -> LocalText? {
+        let result = await Result.capture {
+            guard let brew = Homebrew.executable() else { throw SourceError("Homebrew nicht gefunden", "Homebrew not found") }
+            try await Homebrew.adopt(cask, brew: brew)
+        }
+        if case .failure(let error) = result { return error.text }
+        return nil
+    }
+
     /// Stand der Homebrew-Pakete ohne die übrigen Quellen, nil nach einem Fehler
     public func packages(_ apps: [InstalledApp]) async -> (brew: [BrewItem], installed: [BrewItem])? {
         let state = await brewState()
@@ -118,7 +128,11 @@ public struct Scanner: Sendable {
                 findings.append(Finding(source: .caskCatalog, confidence: .low, error: LocalText("Cask-Katalog nicht erreichbar", "Cask catalog not reachable")))
             }
         }
-        return AppReport(app: app, findings: findings)
+        var report = AppReport(app: app, findings: findings)
+        if !fromStore, app.caskToken == nil, app.path.hasPrefix("/Applications/"), Homebrew.executable() != nil {
+            report.adoptableCask = catalog?.adoptable(app)
+        }
+        return report
     }
 
     func isExcluded(_ app: InstalledApp) -> Bool { excluded[app.path] == app.versionKey }

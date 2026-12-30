@@ -169,6 +169,7 @@ struct AppRow: View {
     @Environment(AppModel.self) private var model
     let report: AppReport
     @State private var expanded = false
+    @State private var asksToAdopt = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -197,7 +198,10 @@ struct AppRow: View {
                         .fixedSize()
                         .help(t("App melden, damit sie künftig geprüft werden kann", "Report the app so that it can be checked in future"))
                 }
-                if let cask = model.cask(for: report) {
+                if model.adoptions[report.id] == .running {
+                    ProgressView().controlSize(.small)
+                    Text(t("Wird übergeben", "Handing over")).foregroundStyle(.secondary)
+                } else if let cask = model.cask(for: report) {
                     UpgradeButton(item: cask)
                 } else if model.isSelf(report) {
                     if report.decisive?.isNewer == true {
@@ -212,6 +216,7 @@ struct AppRow: View {
                     .menuIndicator(.hidden).fixedSize().accessibilityLabel(t("Weitere Aktionen", "More actions"))
             }
             if let cask = model.cask(for: report) { UpgradeError(item: cask).padding(.leading, 66) }
+            if case .failed(let text) = model.adoptions[report.id] { FailureText(text: text).padding(.leading, 66) }
             if expanded, !model.isExcluded(report) {
                 if ReleaseNotes.isAvailable(for: report) { NotesView(report: report).padding(.leading, 66) }
                 SourceList(report: report).padding(.leading, 66)
@@ -219,11 +224,22 @@ struct AppRow: View {
         }
         .padding(.vertical, 3)
         .contextMenu { actions }
+        .confirmationDialog(t("\(report.app.name) an Homebrew übergeben?", "Hand \(report.app.name) over to Homebrew?"), isPresented: $asksToAdopt) {
+            Button(t("Übergeben", "Hand Over")) { Task { await model.adopt(report) } }
+            Button(t("Abbrechen", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(t("Homebrew lädt die App einmal herunter und vergleicht die Versionen. Deine App und ihre Daten bleiben erhalten. Danach lässt sie sich hier per Knopf aktualisieren.",
+                   "Homebrew downloads the app once and compares the versions. Your app and its data are kept. After that, you can upgrade it here with a button."))
+        }
     }
 
     @ViewBuilder private var actions: some View {
         Button(t("App öffnen", "Open App")) { NSWorkspace.shared.open(URL(filePath: report.app.path)) }
         if let cask = model.cask(for: report) { Button(t("Befehl kopieren", "Copy Command")) { cask.copyCommand() } }
+        if let cask = report.adoptableCask, model.adoptions[report.id] != .running {
+            Button(t("An Homebrew übergeben …", "Hand Over to Homebrew …")) { asksToAdopt = true }
+            if model.adoptions[report.id] != nil { Button(t("Befehl kopieren", "Copy Command")) { copy("brew install --cask --adopt \(cask)") } }
+        }
         if model.website(report) != nil { Button(t("Webseite öffnen", "Open Website")) { model.openWebsite(report) } }
         Button(t("Im Finder zeigen", "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: report.app.path)]) }
         if report.status != .system {
@@ -365,19 +381,28 @@ struct UpgradeError: View {
 
     var body: some View {
         if case .failed(let text) = model.upgrades[item.id] {
-            Text(t(text)).font(.callout).foregroundStyle(.orange).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            FailureText(text: text)
         }
     }
+}
+
+struct FailureText: View {
+    let text: LocalText
+    var body: some View {
+        Text(t(text)).font(.callout).foregroundStyle(.orange).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private func copy(_ text: String) {
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(text, forType: .string)
 }
 
 extension BrewItem {
     var isSelf: Bool { isCask && token == "appmeister" }
     var command: String { "brew upgrade " + (isCask ? "--cask " : "") + name }
 
-    func copyCommand() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(command, forType: .string)
-    }
+    func copyCommand() { copy(command) }
 }
 
 struct BrewRow: View {

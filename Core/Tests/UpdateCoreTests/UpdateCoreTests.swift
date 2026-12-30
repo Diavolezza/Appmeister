@@ -251,7 +251,7 @@ private func fakeBrew(_ body: String) throws -> String {
     let item = BrewItem(name: "jq", installed: "1", latest: "2", isCask: false, pinned: false)
     let brew = try fakeBrew("echo 'Error: kaputt' >&2; exit 1")
     await #expect { try await Homebrew.upgrade(item, brew: brew) } throws: { ($0 as? SourceError)?.text.de == "kaputt" }
-    #expect(Homebrew.failure(log: "sudo: a terminal is required to read the password")?.text.de.contains("Mac-Passwort") == true)
+    #expect(Homebrew.failure(log: "sudo: a terminal is required to read the password")?.text.de.contains("App-Verwaltung") == true)
     #expect(Homebrew.failure(log: "alles gut") == nil)
 }
 
@@ -478,4 +478,22 @@ func preReleaseStaysInItsChannel(version: String, build: String, latest: String,
     let items = [item("alt", "2.0"), item("neu", "2.0_1"), item("weg", "2.0"), item("wer/tap/app", "3,1", cask: true), item("alt", "1.0")]
     let changed = Homebrew.changed(items, folders: ["Cellar", "Caskroom"].map { root.appending(path: $0).path })
     #expect(changed.map(\.token) == ["neu", "weg", "app"])
+}
+
+@Test func adoptionNeedsOneCaskWithTheSameVersion() throws {
+    let catalog = try CaskCatalog(json: Data(casks.utf8))
+    #expect(catalog.adoptable(app("3.02", name: "SilentKnight3", id: "co.eclecticlight.SilentKnight3")) == "silentknight")
+    #expect(catalog.adoptable(app("3.01", name: "SilentKnight3", id: "co.eclecticlight.SilentKnight3")) == nil)
+    #expect(catalog.adoptable(app("4.42", name: "Eclipse", id: "epp.package.jee")) == nil)
+    let updating = try CaskCatalog(json: Data(casks.replacing(#""version":"3.02""#, with: #""version":"3.02","auto_updates":true"#).utf8))
+    #expect(updating.adoptable(app("3.02", name: "SilentKnight3", id: "co.eclecticlight.SilentKnight3")) == nil)
+}
+
+@Test func casksInSubfoldersAreFound() throws {
+    let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    for path in ["hex/3.9.1/Hex.app/Contents/Inner.app", "silentknight/3.02/sk302/SilentKnight3.app", "silentknight/.metadata/3.02/Alt.app"] {
+        try FileManager.default.createDirectory(at: root.appending(path: "Caskroom/" + path), withIntermediateDirectories: true)
+    }
+    #expect(AppInventory.installedCasks(prefixes: [root.path]) == ["Hex.app": "hex", "SilentKnight3.app": "silentknight"])
 }

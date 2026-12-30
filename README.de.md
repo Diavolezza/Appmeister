@@ -28,6 +28,7 @@ Homebrew lädt Casks aus fremden Taps erst nach einer Freigabe, daher die Zeile 
 - Eine gemeldete Version lässt sich über das Menü „…“ überspringen, bis die nächste erscheint
 - Eine App lässt sich von der Prüfung ausnehmen, solange die installierte Version gleich bleibt
 - Veraltete Homebrew-Formeln und Casks einzeln oder alle auf einmal aktualisieren, dazu eine Liste aller installierten Pakete
+- Von Webseiten geladene Apps an Homebrew übergeben, sofern Homebrew dieselbe Version hat und die App sich nicht selbst aktualisiert
 - Ein Knopf öffnet die Update-Seite im App Store, dort lassen sich alle Store-Apps auf einmal aktualisieren
 - Aktualisierte Apps und Homebrew-Pakete verschwinden ohne neuen Scan aus der Liste
 - Ein orangener Punkt in der Seitenleiste markiert Listen mit offenen Updates

@@ -104,19 +104,27 @@ public enum AppInventory {
     }
 
     /// Name der App -> Cask-Token, gelesen aus dem Caskroom
-    private static func installedCasks(prefixes: [String]) -> [String: String] {
+    static func installedCasks(prefixes: [String]) -> [String: String] {
         let fm = FileManager.default
         var result: [String: String] = [:]
         for prefix in prefixes {
             let room = prefix + "/Caskroom"
             for token in (try? fm.contentsOfDirectory(atPath: room)) ?? [] {
                 for version in (try? fm.contentsOfDirectory(atPath: "\(room)/\(token)")) ?? [] where version != ".metadata" {
-                    for item in (try? fm.contentsOfDirectory(atPath: "\(room)/\(token)/\(version)")) ?? []
-                    where item.hasSuffix(".app") { result[item] = token }
+                    for item in appNames(in: "\(room)/\(token)/\(version)", depth: 2) { result[item] = token }
                 }
             }
         }
         return result
+    }
+
+    /// Manche Casks legen die App in einen Unterordner, zum Beispiel „sk302/SilentKnight3.app“.
+    private static func appNames(in folder: String, depth: Int) -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(at: URL(filePath: folder), includingPropertiesForKeys: [.isDirectoryKey])) ?? []).flatMap { item in
+            if item.pathExtension == "app" { return [item.lastPathComponent] }
+            guard depth > 0, (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { return [String]() }
+            return appNames(in: item.path, depth: depth - 1)
+        }
     }
 
     private static func plist(_ path: String) -> [String: Any]? {
