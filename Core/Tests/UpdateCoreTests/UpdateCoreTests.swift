@@ -262,3 +262,52 @@ private func fakeBrew(_ body: String) throws -> String {
     #expect(changed.first?.caskToken == "test")
     #expect(Scanner.changed([AppReport(app: changed[0], findings: [])]).isEmpty)
 }
+
+private func package(_ name: String, _ version: String, latest: String? = nil, cask: Bool = false) -> BrewItem {
+    BrewItem(name: name, installed: version, latest: latest ?? version, isCask: cask, pinned: false)
+}
+
+private func scan(_ apps: [InstalledApp], _ brew: [BrewItem]? = []) -> ScanResult {
+    ScanResult(date: .now, apps: apps.map { AppReport(app: $0, findings: []) }, brew: [], brewInstalled: brew, warnings: [])
+}
+
+@Test func historyCountsOnlyUpdates() {
+    var system = app("26.0", name: "Safari"), newSystem = app("27.0", name: "Safari")
+    system.isSystem = true
+    newSystem.isSystem = true
+    var cask = app("1.0", name: "Cask"), newCask = app("1.1", name: "Cask")
+    cask.caskToken = "cask"
+    newCask.caskToken = "cask"
+    let old = scan([app("1.0", name: "A"), app("2.0", "10", name: "Build"), app("3.0", name: "Zurück"), app("1.0", name: "Weg"), system, cask],
+                   [package("wget", "1.0", latest: "1.1"), package("tap/x/eigen", "1.0", latest: "2.0"), package("jq", "1.7"), package("cask", "1.0", cask: true), package("font", "1.0", cask: true)])
+    let new = scan([app("1.1", name: "A"), app("2.0", "11", name: "Build"), app("2.9", name: "Zurück"), app("1.0", name: "Neu"), newSystem, newCask],
+                   [package("wget", "1.0_1"), package("eigen", "2.0"), package("jq", "1.7"), package("cask", "1.1", cask: true), package("font", "2.0", cask: true), package("neu", "1.0")])
+    var history = UpdateHistory(since: .now)
+    history.record(from: old, to: new)
+    #expect(history.entries.filter { !$0.isBrew }.map(\.name) == ["A", "Build", "Cask"])
+    #expect(history.entries.filter(\.isBrew).map(\.name) == ["wget", "eigen", "font"])
+    history.record(from: new, to: new)
+    #expect(history.total == .init(apps: 3, brew: 3))
+    history.record(from: new, to: scan([], nil))   // Homebrew nicht abfragbar
+    #expect(history.total.total == 6)
+}
+
+@Test func historyByPeriod() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "Europe/Berlin"))
+    calendar.locale = Locale(identifier: "de_DE")
+    func day(_ y: Int, _ m: Int, _ d: Int) throws -> Date { try #require(calendar.date(from: DateComponents(year: y, month: m, day: d, hour: 12))) }
+    var history = UpdateHistory(since: try day(2025, 12, 1))
+    for (index, date) in try [day(2025, 12, 1), day(2026, 11, 30), day(2026, 12, 27), day(2026, 12, 28), day(2026, 12, 30)].enumerated() {
+        history.record(from: scan([app("\(index)")]), to: scan([app("\(index + 1)")]), date: date)
+    }
+    let today = try day(2026, 12, 30)   // Mittwoch, die Woche beginnt am 28.
+    #expect(history.count(.weekOfYear, of: today, calendar: calendar).apps == 2)
+    #expect(history.count(.month, of: today, calendar: calendar).apps == 3)
+    #expect(history.count(.year, of: today, calendar: calendar).apps == 4)
+    #expect(history.total.apps == 5)
+    #expect(history.series(.month, last: 3, until: today, calendar: calendar).map(\.count.apps) == [0, 1, 3])
+    #expect(history.series(.weekOfYear, last: 2, until: today, calendar: calendar).map(\.count.apps) == [1, 2])
+    let copy = try JSONDecoder().decode(UpdateHistory.self, from: JSONEncoder().encode(history))
+    #expect(copy == history)
+}

@@ -30,6 +30,8 @@ Homebrew lädt Casks aus fremden Taps erst nach einer Freigabe, daher die Zeile 
 - Veraltete Homebrew-Formeln und Casks einzeln oder alle auf einmal aktualisieren, dazu eine Liste aller installierten Pakete
 - Ein Knopf öffnet die Update-Seite im App Store, dort lassen sich alle Store-Apps auf einmal aktualisieren
 - Aktualisierte Apps verschwinden ohne neuen Scan aus der Liste
+- Ein orangener Punkt in der Seitenleiste markiert Listen mit offenen Updates
+- Statistik der aktualisierten Apps und Homebrew-Pakete nach Woche, Monat, Jahr und insgesamt
 - Oberfläche auf Deutsch und Englisch, umschaltbar in den Einstellungen
 
 ## Quellen

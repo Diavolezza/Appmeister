@@ -30,6 +30,8 @@ Homebrew loads casks from third-party taps only after you trust them, hence the 
 - Upgrade outdated Homebrew formulae and casks one by one or all at once, plus a list of all installed packages
 - A button opens the updates page in the App Store, where you can update all store apps at once
 - Updated apps disappear from the list without a new scan
+- An orange dot in the sidebar marks lists with open updates
+- Statistics of updated apps and Homebrew packages by week, month, year and in total
 - German and English interface, selectable in Settings
 
 ## Sources

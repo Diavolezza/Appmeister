@@ -5,7 +5,7 @@ import UpdateCore
 import UserNotifications
 
 enum Filter: String, CaseIterable, Identifiable {
-    case updates, current, homebrew, uncheckable, ignored, all
+    case updates, current, homebrew, uncheckable, ignored, all, statistics
     var id: Self { self }
     @MainActor var title: String {
         switch self {
@@ -15,6 +15,7 @@ enum Filter: String, CaseIterable, Identifiable {
         case .uncheckable: t("Nicht prüfbar", "Can't Check")
         case .ignored: t("Ausgenommen", "Excluded")
         case .all: t("Alle Apps", "All Apps")
+        case .statistics: t("Statistik", "Statistics")
         }
     }
     var symbol: String {
@@ -25,6 +26,7 @@ enum Filter: String, CaseIterable, Identifiable {
         case .uncheckable: "questionmark.circle"
         case .ignored: "eye.slash"
         case .all: "square.grid.2x2"
+        case .statistics: "chart.bar"
         }
     }
 }
@@ -32,6 +34,7 @@ enum Filter: String, CaseIterable, Identifiable {
 @MainActor @Observable
 final class AppModel {
     private(set) var result: ScanResult?
+    private(set) var history: UpdateHistory
     private(set) var isScanning = false
     private(set) var progress = 0.0
 
@@ -63,6 +66,7 @@ final class AppModel {
         ignored = defaults.dictionary(forKey: "ignored") as? [String: String] ?? [:]
         excluded = defaults.dictionary(forKey: "excluded") as? [String: String] ?? [:]
         pending = defaults.data(forKey: "pending").flatMap { try? JSONDecoder().decode([String: Pending].self, from: $0) } ?? [:]
+        history = Self.loadHistory()
         if let data = try? Data(contentsOf: Self.storage) { result = try? JSONDecoder().decode(ScanResult.self, from: data) }
 
         // Ein Timer auf die volle Uhrzeit liefe im Ruhezustand nicht. Deshalb wird regelmäßig und nach dem Aufwachen geprüft.
@@ -103,7 +107,7 @@ final class AppModel {
         isScanning = true
         progress = 0
         Task {
-            let new = await Scanner(excluded: excluded).scan { value in await MainActor.run { self.progress = value } }
+            var new = await Scanner(excluded: excluded).scan { value in await MainActor.run { self.progress = value } }
             isScanning = false
             if new.isIncomplete == true {
                 lastFailure = .now
@@ -112,9 +116,12 @@ final class AppModel {
             }
             lastFailure = nil
             pending = Pending.update(pending, apps: new.apps, date: new.date)
-            result = new
+            if new.brewInstalled == nil, let result {   // Homebrew war nicht abfragbar, der vorige Stand gilt weiter.
+                new.brew = result.brew
+                new.brewInstalled = result.brewInstalled
+            }
+            apply(new)
             upgrades = upgrades.filter { $0.value == .running || $0.value == .waiting }
-            save(new)
             await notify(show: daily)
         }
     }
@@ -123,9 +130,29 @@ final class AppModel {
         URL.applicationSupportDirectory.appending(path: "Appmeister/letzter-scan.json")
     }
 
-    private func save(_ result: ScanResult) {
-        try? FileManager.default.createDirectory(at: Self.storage.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(result).write(to: Self.storage, options: .atomic)
+    private static var historyStorage: URL {
+        URL.applicationSupportDirectory.appending(path: "Appmeister/statistik.json")
+    }
+
+    private static func loadHistory() -> UpdateHistory {
+        guard let data = try? Data(contentsOf: historyStorage) else { return UpdateHistory(since: .now) }
+        if let history = try? JSONDecoder().decode(UpdateHistory.self, from: data) { return history }
+        // Eine unlesbare Datei bleibt erhalten, damit die Zahlen nicht verloren gehen.
+        try? FileManager.default.moveItem(at: historyStorage, to: historyStorage.appendingPathExtension("defekt"))
+        return UpdateHistory(since: .now)
+    }
+
+    /// Übernimmt ein neues Ergebnis und zählt, was sich seit dem vorigen aktualisiert hat.
+    private func apply(_ new: ScanResult) {
+        if let result { history.record(from: result, to: new) }
+        result = new
+        save(history, to: Self.historyStorage)
+        save(new, to: Self.storage)
+    }
+
+    private func save(_ value: some Encodable, to url: URL) {
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(value).write(to: url, options: .atomic)
     }
 
     // MARK: Nach einem Update
@@ -149,8 +176,7 @@ final class AppModel {
                 new.apps[index] = report
             }
         }
-        result = new
-        save(new)
+        apply(new)
     }
 
     // MARK: Homebrew
@@ -194,8 +220,7 @@ final class AppModel {
         if let apps = result?.apps.map(\.app), let packages = await scanner.packages(apps), var new = result {
             new.brew = packages.brew
             new.brewInstalled = packages.installed
-            result = new
-            save(new)
+            apply(new)
             let outdated = Set(packages.installed.filter(\.isOutdated).map(\.id))
             upgrades = upgrades.filter { outdated.contains($0.key) || $0.value == .waiting || $0.value == .running }
         }
@@ -226,7 +251,7 @@ final class AppModel {
             return switch filter {
             case .updates: isUpdate(report) && !isIgnored(report)
             case .current: report.status == .current || report.status == .system
-            case .homebrew: false
+            case .homebrew, .statistics: false
             case .uncheckable: report.status == .uncheckable || report.status == .failed
             case .ignored: isIgnored(report)
             case .all: true
@@ -260,6 +285,15 @@ final class AppModel {
         case .updates: updateCount
         case .homebrew: brewInstalled.filter(\.isOutdated).count   // wie bei „Updates“: nur, was zu tun ist
         default: reports(filter).count
+        }
+    }
+
+    /// In dieser Kategorie gibt es etwas zu aktualisieren. Angeheftete Pakete und übersprungene Versionen gehören nicht dazu.
+    func hasUpdates(_ filter: Filter) -> Bool {
+        switch filter {
+        case .updates: updateCount > 0
+        case .homebrew: !upgradable.isEmpty
+        default: false
         }
     }
 

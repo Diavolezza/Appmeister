@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1FFE4C4BDA85B31D72CB6B7E /* StatisticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 270070B751FF5184D9DFBF47 /* StatisticsView.swift */; };
 		20DC5E5A172D071738FAC2E2 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = F84B0C999C870E7A149B6000 /* Localization.swift */; };
 		22575BC46C46D9EB192F6143 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43B27B10941E0EA71EB1F578 /* MainView.swift */; };
 		34FD9EF7489762FB77A43216 /* MenuAndSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47A330FBF121A70FEE791D02 /* MenuAndSettings.swift */; };
@@ -21,6 +22,7 @@
 
 /* Begin PBXFileReference section */
 		01D4F56A6F09F3DB09348B83 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		270070B751FF5184D9DFBF47 /* StatisticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatisticsView.swift; sourceTree = "<group>"; };
 		43B27B10941E0EA71EB1F578 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		47A330FBF121A70FEE791D02 /* MenuAndSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuAndSettings.swift; sourceTree = "<group>"; };
 		4C3F6B9528225BD6A8225BA7 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -65,6 +67,7 @@
 				43B27B10941E0EA71EB1F578 /* MainView.swift */,
 				47A330FBF121A70FEE791D02 /* MenuAndSettings.swift */,
 				F93D10CB7A8EF73452DAD74C /* OtherApps.swift */,
+				270070B751FF5184D9DFBF47 /* StatisticsView.swift */,
 				69C048D14FA60F3FF55E20B3 /* InfoPlist.strings */,
 			);
 			path = App;
@@ -172,6 +175,7 @@
 				22575BC46C46D9EB192F6143 /* MainView.swift in Sources */,
 				34FD9EF7489762FB77A43216 /* MenuAndSettings.swift in Sources */,
 				E01A1307A493193657D01946 /* OtherApps.swift in Sources */,
+				1FFE4C4BDA85B31D72CB6B7E /* StatisticsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

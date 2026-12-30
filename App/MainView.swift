@@ -23,22 +23,12 @@ struct MainView: View {
     var body: some View {
         NavigationSplitView {
             List(model.visibleFilters, selection: $filter) { item in
-                Label(item.title, systemImage: item.symbol).badge(model.count(item))
+                SidebarRow(item: item).badge(model.count(item))
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190)
         } detail: {
-            VStack(spacing: 0) {
-                if let failure = model.lastFailure {
-                    Label(t("Der Scan um \(time(failure)) Uhr ist fehlgeschlagen, vermutlich ohne Internet. Angezeigt wird das vorige Ergebnis.", "The scan at \(time(failure)) failed, probably because there was no internet connection. The previous result is shown."), systemImage: "wifi.exclamationmark")
-                        .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(8).background(.yellow.opacity(0.2))
-                }
-                ForEach(model.result?.warnings ?? [], id: \.self) { warning in
-                    Label(t(warning), systemImage: "exclamationmark.triangle")
-                        .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(8).background(.yellow.opacity(0.2))
-                }
-                content
+            Group {
+                if filter == .statistics { StatisticsView(history: model.history) } else { list }
             }
             .navigationTitle((filter ?? .updates).title)
             .navigationSubtitle(subtitle)
@@ -46,7 +36,6 @@ struct MainView: View {
         .onChange(of: model.visibleFilters) { _, visible in
             if let filter, !visible.contains(filter) { self.filter = .updates }
         }
-        .searchable(text: $search, prompt: filter == .homebrew ? t("Paket suchen", "Search packages") : t("App suchen", "Search apps"))
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 if model.hasStoreUpdates {
@@ -69,6 +58,23 @@ struct MainView: View {
                 }
             }
         }
+    }
+
+    private var list: some View {
+        VStack(spacing: 0) {
+            if let failure = model.lastFailure {
+                Label(t("Der Scan um \(time(failure)) Uhr ist fehlgeschlagen, vermutlich ohne Internet. Angezeigt wird das vorige Ergebnis.", "The scan at \(time(failure)) failed, probably because there was no internet connection. The previous result is shown."), systemImage: "wifi.exclamationmark")
+                    .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8).background(.yellow.opacity(0.2))
+            }
+            ForEach(model.result?.warnings ?? [], id: \.self) { warning in
+                Label(t(warning), systemImage: "exclamationmark.triangle")
+                    .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8).background(.yellow.opacity(0.2))
+            }
+            content
+        }
+        .searchable(text: $search, prompt: filter == .homebrew ? t("Paket suchen", "Search packages") : t("App suchen", "Search apps"))
     }
 
     private func time(_ date: Date) -> String {
@@ -112,6 +118,23 @@ struct MainView: View {
                         Text(t("Möglicherweise neuer", "Possibly newer"))
                     }
                 }
+            }
+        }
+    }
+}
+
+struct SidebarRow: View {
+    @Environment(AppModel.self) private var model
+    let item: Filter
+
+    var body: some View {
+        HStack {
+            Label(item.title, systemImage: item.symbol)
+            Spacer(minLength: 4)
+            if model.hasUpdates(item) {
+                Circle().fill(.orange).frame(width: 9, height: 9)
+                    .help(t("Hier gibt es Updates", "Updates available here"))
+                    .accessibilityLabel(t("Updates vorhanden", "Updates available"))
             }
         }
     }
