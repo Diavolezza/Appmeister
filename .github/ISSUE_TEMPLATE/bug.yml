@@ -1,0 +1,19 @@
+name: Bug or idea / Fehler oder Idee
+description: Report a problem or suggest an improvement. / Ein Problem melden oder eine Verbesserung vorschlagen.
+assignees: ["Diavolezza"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened, what did you expect? / Was ist passiert, was hast du erwartet?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Schritte bis zum Fehler
+      description: Screenshots can be dragged in here. / Bildschirmfotos lassen sich hier hineinziehen.
+  - type: input
+    id: system
+    attributes:
+      label: Appmeister, macOS

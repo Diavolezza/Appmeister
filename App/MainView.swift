@@ -301,10 +301,22 @@ struct SubmissionButtons: View {
     let report: AppReport
 
     var body: some View {
-        let submission = Submission(report, appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
-                                    system: ProcessInfo.processInfo.operatingSystemVersionString.replacing("Version ", with: ""))
+        let submission = Submission(report, appVersion: appVersion, system: systemVersion)
         Button(t("Über GitHub (Konto nötig)", "On GitHub (account needed)")) { NSWorkspace.shared.open(submission.github) }
         Button(t("Per Mail", "By Email")) { NSWorkspace.shared.open(submission.mail(Localization.shared.language)) }
+    }
+}
+
+private var appVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
+private var systemVersion: String { ProcessInfo.processInfo.operatingSystemVersionString.replacing("Version ", with: "") }
+
+/// Fehler in Appmeister selbst, im Hilfe-Menü
+struct BugReportMenu: View {
+    var body: some View {
+        Menu(t("Fehler melden", "Report a Bug")) {
+            Link(t("Über GitHub (Konto nötig)", "On GitHub (account needed)"), destination: Submission.bugOnGitHub(appVersion: appVersion, system: systemVersion))
+            Link(t("Per Mail", "By Email"), destination: Submission.bugByMail(Localization.shared.language, appVersion: appVersion, system: systemVersion))
+        }
     }
 }
 

@@ -23,6 +23,7 @@ struct AppmeisterApp: App {
             CommandGroup(replacing: .help) {
                 HelpButton().keyboardShortcut("?")
                 Link(t("Appmeister auf GitHub", "Appmeister on GitHub"), destination: repository)
+                BugReportMenu()
             }
         }
 

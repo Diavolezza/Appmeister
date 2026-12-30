@@ -34,6 +34,7 @@ Homebrew lädt Casks aus fremden Taps erst nach einer Freigabe, daher die Zeile 
 - Ein orangener Punkt in der Seitenleiste markiert Listen mit offenen Updates
 - „Was ist neu?“ beim Aufklappen eines Updates, sofern App Store, Sparkle oder GitHub Angaben dazu haben
 - Neue Versionen von Appmeister erscheinen in derselben Liste. Der Knopf öffnet die Seite zum Herunterladen
+- Fehler und Ideen über das Menü „Hilfe“ melden, auf GitHub oder per Mail
 - Statistik der aktualisierten Apps und Homebrew-Pakete nach Woche, Monat, Jahr und insgesamt
 - Oberfläche auf Deutsch und Englisch, umschaltbar in den Einstellungen
 

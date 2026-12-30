@@ -356,6 +356,9 @@ private func scan(_ apps: [InstalledApp], _ brew: [BrewItem]? = []) -> ScanResul
     let mail = submission.mail(.de).absoluteString
     #expect(mail.hasPrefix("mailto:dev@wanner-it.de?subject="))
     #expect(mail.contains("de.foo.bar") && mail.contains("1.2%2B3") && !mail.contains("geheim"))
+    let bug = Submission.bugOnGitHub(appVersion: "0.4.0", system: "27.3.1 (Build 26C91)").absoluteString
+    #expect(bug == "https://github.com/Diavolezza/Appmeister/issues/new?template=bug.yml&system=Appmeister%200.4.0%2C%20macOS%2027.3.1%20%28Build%2026C91%29")
+    #expect(Submission.bugByMail(.en, appVersion: "0.4.0", system: "27").absoluteString.hasPrefix("mailto:dev@wanner-it.de?subject=Appmeister%3A%20Bug&body="))
 }
 
 @Test func cacheAvoidsDownloads() async throws {

@@ -34,6 +34,7 @@ Homebrew loads casks from third-party taps only after you trust them, hence the 
 - An orange dot in the sidebar marks lists with open updates
 - “What’s new?” when expanding an update, if the App Store, Sparkle or GitHub provides details
 - New versions of Appmeister appear in the same list. The button opens the download page
+- Report bugs and ideas from the “Help” menu, on GitHub or by email
 - Statistics of updated apps and Homebrew packages by week, month, year and in total
 - German and English interface, selectable in Settings
 

@@ -69,6 +69,10 @@ struct HelpView: View {
             LocalText("Der Pfeil links in der Zeile zeigt die Angaben aller Quellen. Bei einem Update steht dort auch, was neu ist, sofern der Hersteller es angibt.",
                       "The arrow on the left of a row shows the information from all sources. For an update it also shows what’s new, if the vendor says so."),
         ]),
+        Topic(title: LocalText("Fehler und Ideen melden", "Reporting bugs and ideas"), symbol: "ladybug", lines: [
+            LocalText("Im Menü „Hilfe“ öffnet „Fehler melden“ ein Formular auf GitHub oder eine vorbereitete Mail. Die Versionen von Appmeister und macOS stehen schon darin. Übertragen wird erst etwas, wenn du es selbst abschickst.",
+                      "In the “Help” menu, “Report a Bug” opens a form on GitHub or a prepared email. The versions of Appmeister and macOS are already filled in. Nothing is sent until you submit it yourself."),
+        ]),
         Topic(title: LocalText("Versionen und Apps ausnehmen", "Excluding versions and apps"), symbol: "eye.slash", lines: [
             LocalText("**Version überspringen:** Die App verschwindet aus den Updates, bis eine andere Version gemeldet wird.",
                       "**Skip Version:** the app disappears from the updates until a different version is reported."),
