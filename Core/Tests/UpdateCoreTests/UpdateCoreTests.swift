@@ -547,3 +547,19 @@ func preReleaseStaysInItsChannel(version: String, build: String, latest: String,
     #expect(try CaskCatalog(json: Data(casks.utf8)).check(old)?.isNewer == true)
     #expect(SourceList.bundled[old] != nil)
 }
+
+@Test func selbstUpdateLehntFremdeAppsAb() throws {
+    var rule: SecRequirement?
+    #expect(SecRequirementCreateWithString(SelfUpdate.requirement as CFString, [], &rule) == errSecSuccess)
+    #expect(!SelfUpdate.isGenuine(URL(filePath: "/System/Applications/Calculator.app")))
+    #expect(throws: SourceError.self) {
+        try SelfUpdate.check(URL(filePath: "/System/Applications/Calculator.app"), replacing: URL(filePath: "/System/Applications/Calculator.app"))
+    }
+}
+
+@Test func selbstUpdateLehntBeschaedigteDateiAb() async throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    await #expect(throws: SourceError.self) { try await SelfUpdate.unpack(Data("kein Archiv".utf8), in: folder) }
+}

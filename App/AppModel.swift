@@ -375,6 +375,37 @@ final class AppModel {
 
     func isSelf(_ report: AppReport) -> Bool { report.app.bundleID == AppInventory.ownID }
 
+    /// Stand der Aktualisierung von Appmeister selbst
+    private(set) var selfUpdate: Upgrade?
+
+    /// Lädt die neue Version, tauscht die App aus und startet sie neu.
+    func updateSelf() async {
+        guard selfUpdate != .running else { return }
+        guard !isUpgrading, !adoptions.values.contains(.running) else {
+            selfUpdate = .failed(LocalText("Homebrew arbeitet noch. Bitte danach noch einmal versuchen.", "Homebrew is still working. Please try again afterwards."))
+            return
+        }
+        selfUpdate = .running
+        let app = Bundle.main.bundleURL
+        do {
+            try await SelfUpdate.install(over: app)
+            try relaunch(app)
+        } catch {
+            selfUpdate = .failed((error as? UpdateFailure)?.text ?? LocalText("Bitte Appmeister beenden und neu öffnen, die neue Version ist schon installiert.",
+                                                                              "Please quit and reopen Appmeister, the new version is already installed."))
+        }
+    }
+
+    /// Ein kleiner Hilfsprozess wartet auf das Ende der alten App und öffnet dann die neue.
+    private func relaunch(_ app: URL) throws {
+        let process = Process()
+        process.executableURL = URL(filePath: "/bin/sh")
+        process.arguments = ["-c", "for i in $(seq 100); do kill -0 \"$1\" 2>/dev/null || break; sleep 0.2; done; exec /usr/bin/open \"$2\"",
+                             "sh", String(ProcessInfo.processInfo.processIdentifier), app.path]
+        try process.run()
+        NSApp.terminate(nil)
+    }
+
     /// Angaben zu neuen Versionen, geladen beim ersten Aufklappen. Der Schlüssel enthält die Version.
     private(set) var notes: [String: Notes] = [:]
     enum Notes { case loading, loaded(ReleaseNotes), none, failed }
@@ -396,7 +427,6 @@ final class AppModel {
     }
 
     func open(_ report: AppReport) {
-        if isSelf(report) { return openWebsite(report) }   // Die App läuft schon, geladen wird die neue Version von GitHub.
         if report.decisive?.source == .appStore, let link = report.decisive?.link, let url = URL(string: link) {
             NSWorkspace.shared.open(url)
         } else {

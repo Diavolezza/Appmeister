@@ -38,7 +38,7 @@ For Homebrew to replace apps, Appmeister must be enabled in System Settings unde
 - Updated apps and Homebrew packages disappear from the list without a new scan
 - An orange dot in the sidebar marks lists with open updates
 - “What’s new?” when expanding an update, if the App Store, Sparkle or GitHub provides details
-- New versions of Appmeister appear in the same list. The button opens the download page
+- New versions of Appmeister appear in the same list. One click downloads the version, verifies signature and notarization, replaces the app and restarts it. If Appmeister was installed with Homebrew, the button copies the Terminal command
 - Report bugs and ideas from the “Help” menu, on GitHub or by email
 - Statistics of updated apps and Homebrew packages by week, month, year and in total
 - German and English interface, selectable in Settings

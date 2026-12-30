@@ -197,9 +197,7 @@ struct AppRow: View {
                 } else if let cask = model.cask(for: report) {
                     UpgradeButton(item: cask)
                 } else if model.isSelf(report) {
-                    if report.decisive?.isNewer == true {
-                        Button(t("Herunterladen", "Download")) { model.openWebsite(report) }.help(t("Seite mit der neuen Version auf GitHub öffnen", "Open the page with the new version on GitHub"))
-                    }
+                    if report.decisive?.isNewer == true { SelfUpdateButton(report: report) }
                 } else {
                     Button(report.decisive?.source == .appStore ? "App Store" : t("Öffnen", "Open")) { model.open(report) }
                         .help(report.decisive?.source == .appStore ? t("Im App Store zeigen", "Show in the App Store") : t("App starten und dort aktualisieren", "Launch the app and update it there"))
@@ -209,6 +207,7 @@ struct AppRow: View {
                     .menuIndicator(.hidden).fixedSize().accessibilityLabel(t("Weitere Aktionen", "More actions"))
             }
             if let cask = model.cask(for: report) { UpgradeError(item: cask).padding(.leading, 66) }
+            if model.isSelf(report), case .failed(let text) = model.selfUpdate { FailureText(text: text).padding(.leading, 66) }
             if case .failed(let text) = model.adoptions[report.id] { FailureText(text: text).padding(.leading, 66) }
             if expanded, !model.isExcluded(report) {
                 if ReleaseNotes.isAvailable(for: report) { NotesView(report: report).padding(.leading, 66) }
@@ -395,6 +394,23 @@ struct UpgradeButton: View {
         case .failed, nil:
             Button(t("Aktualisieren", "Upgrade")) { model.upgrade([item]) }
                 .help(t("\(item.name) direkt in Appmeister aktualisieren, ohne Terminal", "Upgrade \(item.name) right here in Appmeister, without Terminal"))
+        }
+    }
+}
+
+struct SelfUpdateButton: View {
+    @Environment(AppModel.self) private var model
+    let report: AppReport
+
+    var body: some View {
+        if model.selfUpdate == .running {
+            ProgressView().controlSize(.small)
+            Text(t("Wird aktualisiert", "Updating")).foregroundStyle(.secondary)
+        } else if report.app.path == Bundle.main.bundlePath {
+            Button(t("Aktualisieren", "Update")) { Task { await model.updateSelf() } }
+                .help(t("Neue Version laden, Signatur prüfen und Appmeister neu starten", "Download the new version, verify its signature and restart Appmeister"))
+        } else {   // eine zweite Kopie, nicht die laufende App
+            Button(t("Herunterladen", "Download")) { model.openWebsite(report) }.help(t("Seite mit der neuen Version auf GitHub öffnen", "Open the page with the new version on GitHub"))
         }
     }
 }

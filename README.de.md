@@ -38,7 +38,7 @@ Damit Homebrew Apps austauschen kann, muss Appmeister in den Systemeinstellungen
 - Aktualisierte Apps und Homebrew-Pakete verschwinden ohne neuen Scan aus der Liste
 - Ein orangener Punkt in der Seitenleiste markiert Listen mit offenen Updates
 - „Was ist neu?“ beim Aufklappen eines Updates, sofern App Store, Sparkle oder GitHub Angaben dazu haben
-- Neue Versionen von Appmeister erscheinen in derselben Liste. Der Knopf öffnet die Seite zum Herunterladen
+- Neue Versionen von Appmeister erscheinen in derselben Liste. Ein Klick lädt die Version, prüft Signatur und Beglaubigung, tauscht die App aus und startet sie neu. Ist Appmeister über Homebrew installiert, kopiert der Knopf den Befehl für das Terminal
 - Fehler und Ideen über das Menü „Hilfe“ melden, auf GitHub oder per Mail
 - Statistik der aktualisierten Apps und Homebrew-Pakete nach Woche, Monat, Jahr und insgesamt
 - Oberfläche auf Deutsch und Englisch, umschaltbar in den Einstellungen

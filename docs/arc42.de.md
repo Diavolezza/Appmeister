@@ -90,6 +90,7 @@ flowchart TB
 | `CaskCatalog` | Ordnet Apps den Einträgen im Homebrew-Katalog zu und ermittelt, welche sich übergeben lassen |
 | `SourceList` | Lädt `sources.json` mit den Quellen für Apps ohne eigene Update-Adresse |
 | `Homebrew` | Ruft `brew` auf und wertet die Ausgabe aus |
+| `SelfUpdate` | Lädt eine neue Version von Appmeister, prüft sie und tauscht die App aus |
 | `FolderWatcher` | Meldet Änderungen in Ordnern (FSEvents) |
 | `ReleaseNotes` | Lädt die Angaben unter „Was ist neu?“ |
 | `UpdateHistory` | Vergleicht zwei Ergebnisse und zählt die Aktualisierungen für die Statistik |
@@ -152,14 +153,15 @@ Die App liegt unter `/Applications`, dazu kommen drei Ablagen im Benutzerordner:
 - **Zweisprachigkeit:** Texte stehen als Paar aus Deutsch und Englisch direkt im Code (`t("…", "…")` in der App, `LocalText` im Kern). Die Sprache lässt sich ohne Neustart umschalten.
 - **Zwischenspeicher:** `Web.cached` verwendet eine Kopie bis zu einem Höchstalter. Danach wird per ETag geprüft, ob sich etwas geändert hat.
 - **Fehler:** Eine Quelle bricht den Scan nicht ab. Ihr Fehler steht in den Einzelheiten der App.
-- **Fremde Daten:** Einträge der Quellenliste sind nur Adressen und Suchmuster. Appmeister führt keinen geladenen Code aus und akzeptiert dort nur `https`.
+- **Fremde Daten:** Einträge der Quellenliste sind nur Adressen und Suchmuster. Appmeister führt daraus keinen Code aus und akzeptiert dort nur `https`. Eine neue Version von Appmeister wird nur mit passender Signatur und Beglaubigung installiert.
 
 ## 9 Entscheidungen
 
 | Entscheidung | Grund | Folge |
 |---|---|---|
-| Apps nur anzeigen, nicht selbst austauschen. Ausnahme ist Homebrew. | Die Update-Funktion der App kennt Lizenz, Staffelung und Signatur besser. | Ein Update braucht einen Klick in der jeweiligen App. |
+| Apps nur anzeigen, nicht selbst austauschen. Ausnahmen sind Homebrew und Appmeister selbst. | Die Update-Funktion der App kennt Lizenz, Staffelung und Signatur besser. | Ein Update braucht einen Klick in der jeweiligen App. |
 | Meldet nur der Katalog eine neue Version, zählt sie erst nach sieben Tagen als Update. | Hersteller verteilen Updates in Etappen, die App bietet es dann noch nicht an. | Eigener Abschnitt „Möglicherweise neuer“ |
+| Eigene Aktualisierung ohne Sparkle | Laden, Prüfen und Austauschen brauchen nur Bordmittel von macOS. Installiert wird nur eine neuere, vom selben Entwickler signierte und von Apple beglaubigte Version. | Keine fremde Bibliothek und kein eigener Feed, dafür eigener Code für einen kritischen Schritt |
 | Quellenliste im Repository | Neue Apps lassen sich ergänzen, ohne eine Version zu veröffentlichen. | Eine Anfrage am Tag und je Scan von Hand an GitHub |
 | `brew` als Programm aufrufen | Homebrew hat keine stabile Programmierschnittstelle, die JSON-Ausgabe ist dokumentiert. | Passwortabfragen sind nicht möglich, solche Pakete brauchen das Terminal. |
 | Vorabversionen nur anzeigen, wenn selbst eine installiert ist | Wer die stabile Version nutzt, will keine Beta. | Der Kanal wird aus der installierten Version abgeleitet. |

@@ -90,6 +90,7 @@ flowchart TB
 | `CaskCatalog` | Matches apps with entries in the Homebrew catalog and determines which can be handed over |
 | `SourceList` | Loads `sources.json` with the sources for apps without an update address of their own |
 | `Homebrew` | Runs `brew` and evaluates its output |
+| `SelfUpdate` | Downloads a new version of Appmeister, verifies it and replaces the app |
 | `FolderWatcher` | Reports changes in folders (FSEvents) |
 | `ReleaseNotes` | Loads the details shown under “What’s new?” |
 | `UpdateHistory` | Compares two results and counts the updates for the statistics |
@@ -152,14 +153,15 @@ The app is located in `/Applications`. It also uses three places in the user fol
 - **Two languages:** texts are written as pairs of German and English directly in the code (`t("…", "…")` in the app, `LocalText` in the core). The language can be switched without a restart.
 - **Cache:** `Web.cached` uses a copy up to a maximum age. After that, an ETag request checks whether anything has changed.
 - **Errors:** a source never aborts the scan. Its error is shown in the details of the app.
-- **External data:** entries in the source list are only addresses and search patterns. Appmeister does not run downloaded code and accepts only `https` there.
+- **External data:** entries in the source list are only addresses and search patterns. Appmeister does not run any code from them and accepts only `https` there. A new version of Appmeister is installed only with a matching signature and notarization.
 
 ## 9 Decisions
 
 | Decision | Reason | Consequence |
 |---|---|---|
-| Only show updates for apps, do not replace apps. Homebrew is the exception. | The update function of the app knows license, staged rollout and signature better. | An update takes a click in the app itself. |
+| Only show updates for apps, do not replace apps. Homebrew and Appmeister itself are the exceptions. | The update function of the app knows license, staged rollout and signature better. | An update takes a click in the app itself. |
 | If only the catalog reports a new version, it counts as an update after seven days. | Vendors roll out updates in stages, so the app may not offer it yet. | Separate section “Possibly newer” |
+| Own update function without Sparkle | Downloading, verifying and replacing only need what macOS provides. Only a newer version signed by the same developer and notarized by Apple is installed. | No third-party library and no separate feed, but own code for a critical step |
 | Source list in the repository | New apps can be added without publishing a version. | One request to GitHub per day and per manual scan |
 | Run `brew` as a program | Homebrew has no stable programming interface, its JSON output is documented. | Password prompts are not possible, such packages need Terminal. |
 | Show pre-releases only if one is installed | Users of the stable version do not want a beta. | The channel is derived from the installed version. |

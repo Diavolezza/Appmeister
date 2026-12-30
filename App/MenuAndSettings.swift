@@ -16,7 +16,7 @@ struct MenuContent: View {
         if !updates.isEmpty {
             Section(t("Apps mit Update", "Apps with Updates")) {
                 ForEach(updates.prefix(limit)) { report in
-                    Button("\(report.app.name) \(report.decisive?.latest ?? "")") { model.open(report) }
+                    Button("\(report.app.name) \(report.decisive?.latest ?? "")") { if model.isSelf(report) { openMain() } else { model.open(report) } }
                 }
                 more(updates.count)
             }
