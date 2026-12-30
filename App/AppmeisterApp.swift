@@ -12,6 +12,9 @@ struct AppmeisterApp: App {
         }
         .defaultSize(width: 980, height: 640)
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button(t("Über Appmeister", "About Appmeister")) { showAbout() }
+            }
             CommandGroup(after: .newItem) {
                 Button(t("Jetzt scannen", "Scan Now")) { model.startScan() }
                     .keyboardShortcut("r")
@@ -19,6 +22,7 @@ struct AppmeisterApp: App {
             }
             CommandGroup(replacing: .help) {
                 HelpButton().keyboardShortcut("?")
+                Link(t("Appmeister auf GitHub", "Appmeister on GitHub"), destination: repository)
             }
         }
 
@@ -38,4 +42,19 @@ struct AppmeisterApp: App {
             SettingsView().environment(model)
         }
     }
+}
+
+private let repository = URL(string: "https://github.com/Diavolezza/Appmeister")!
+
+/// Standardfenster von macOS, ergänzt um den Link zum Quelltext
+@MainActor private func showAbout() {
+    let centered = NSMutableParagraphStyle()
+    centered.alignment = .center
+    let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+    let credits = NSMutableAttributedString(string: t("Quelltext und neue Versionen (MIT-Lizenz):", "Source code and new versions (MIT license):") + "\n",
+                                            attributes: [.font: font, .foregroundColor: NSColor.labelColor, .paragraphStyle: centered])
+    credits.append(NSAttributedString(string: "github.com/Diavolezza/Appmeister",
+                                      attributes: [.font: font, .link: repository, .paragraphStyle: centered]))
+    NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+    NSApp.activate()
 }
