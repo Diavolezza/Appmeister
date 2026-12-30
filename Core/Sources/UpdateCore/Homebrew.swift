@@ -53,12 +53,15 @@ public enum Homebrew {
         }
     }
 
+    public static let notAllowed = LocalText(
+        "Homebrew durfte die App nicht ändern. Bitte Appmeister in der App-Verwaltung erlauben und es dann noch einmal versuchen. Hilft das nicht, den Befehl kopieren und im Terminal ausführen.",
+        "Homebrew was not allowed to change the app. Please allow Appmeister under App Management, then try again. If that does not help, copy the command and run it in Terminal.")
+
     /// Macht aus der Ausgabe von brew eine kurze Meldung.
     static func failure(log: String) -> SourceError? {
         if log.contains("sudo: a terminal is required") || log.contains("sudo: a password is required") {
             // brew fragt auch dann nach dem Passwort, wenn macOS nur die Änderung an einer fremden App verhindert hat.
-            return SourceError("Homebrew durfte die App nicht ändern. Bitte Appmeister in den Systemeinstellungen unter „Datenschutz & Sicherheit“, „App-Verwaltung“ erlauben. Hilft das nicht, den Befehl kopieren und im Terminal ausführen.",
-                               "Homebrew was not allowed to change the app. Please allow Appmeister in System Settings under “Privacy & Security”, “App Management”. If that does not help, copy the command and run it in Terminal.")
+            return SourceError(notAllowed.de, notAllowed.en)
         }
         guard let line = log.split(separator: "\n").last(where: { $0.hasPrefix("Error: ") }) else { return nil }
         return SourceError(String(line.dropFirst(7)))

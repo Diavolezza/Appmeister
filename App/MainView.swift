@@ -421,7 +421,14 @@ struct UpgradeError: View {
 struct FailureText: View {
     let text: LocalText
     var body: some View {
-        Text(t(text)).font(.callout).foregroundStyle(.orange).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(t(text)).font(.callout).foregroundStyle(.orange).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            if text == Homebrew.notAllowed {
+                Button(t("App-Verwaltung öffnen", "Open App Management")) {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles")!)
+                }
+            }
+        }
     }
 }
 
