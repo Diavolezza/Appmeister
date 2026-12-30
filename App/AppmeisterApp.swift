@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct AppmeisterApp: App {
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var model = AppModel()
 
     var body: some Scene {

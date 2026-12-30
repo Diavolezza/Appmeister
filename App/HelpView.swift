@@ -42,6 +42,8 @@ struct HelpView: View {
                       "**Automatically:** once a day from the time set in Settings (⌘,). The app must be running, the window may be closed."),
             LocalText("In der Menüleiste steht die Zahl der Updates. Nach dem täglichen Scan kommt eine Mitteilung, wenn neue Updates dazugekommen sind. Ohne Internet wird der Scan später wiederholt.",
                       "The menu bar shows the number of updates. After the daily scan, a notification appears if there are new updates. Without internet, the scan is repeated later."),
+            LocalText("**Symbol im Dock:** In den Einstellungen lässt es sich ausblenden, solange kein Fenster offen ist. Appmeister läuft dann in der Menüleiste weiter, „Fenster öffnen“ steht dort im Menü.",
+                      "**Dock icon:** Settings let you hide it while no window is open. Appmeister then keeps running in the menu bar, where the menu contains “Open Window”."),
         ]),
         Topic(title: LocalText("Listen", "Lists"), symbol: "sidebar.left", lines: [
             LocalText("**Updates:** Apps und Homebrew-Pakete mit einer neueren Version.",

@@ -24,6 +24,7 @@ For Homebrew to replace apps, Appmeister must be enabled in System Settings unde
 
 - Scan manually or once a day from a time you choose
 - Menu bar icon with the number of updates, notification about new updates after the daily scan
+- Dock icon only while a window is open, if you prefer
 - Updates show their source and reliability (certain, likely, uncertain)
 - If sources disagree, a click on the arrow on the left shows all of them
 - Apps without an update source appear under “Can’t Check”. The entry is hidden while there are none. “Report” opens a pre-filled GitHub form or an email there

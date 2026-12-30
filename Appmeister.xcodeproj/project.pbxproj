@@ -16,6 +16,7 @@
 		9B8DF5D63FE6C075500453DD /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 69C048D14FA60F3FF55E20B3 /* InfoPlist.strings */; };
 		9F5A9572580EE9A311E324E2 /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D5839475B55F64F89A9CFA /* HelpView.swift */; };
 		A2A75652E46C8AD008A8B196 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 01D4F56A6F09F3DB09348B83 /* Assets.xcassets */; };
+		D0A6B39DE628BFB9C410281E /* DockIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63824AB5DD609F9B560B8634 /* DockIcon.swift */; };
 		E01A1307A493193657D01946 /* OtherApps.swift in Sources */ = {isa = PBXBuildFile; fileRef = F93D10CB7A8EF73452DAD74C /* OtherApps.swift */; };
 		EDE31119BDC863309234EF69 /* AppmeisterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F22D25C81C553575BD52507C /* AppmeisterApp.swift */; };
 /* End PBXBuildFile section */
@@ -26,6 +27,7 @@
 		43B27B10941E0EA71EB1F578 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		47A330FBF121A70FEE791D02 /* MenuAndSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuAndSettings.swift; sourceTree = "<group>"; };
 		4C3F6B9528225BD6A8225BA7 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		63824AB5DD609F9B560B8634 /* DockIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockIcon.swift; sourceTree = "<group>"; };
 		94A1677794E6DF8628AEB91C /* Appmeister.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Appmeister.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A273AE5157CACDAB78BC47D0 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A7D5839475B55F64F89A9CFA /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
@@ -62,6 +64,7 @@
 				F22D25C81C553575BD52507C /* AppmeisterApp.swift */,
 				FCEFB7726E4E278FDDFA3105 /* AppModel.swift */,
 				01D4F56A6F09F3DB09348B83 /* Assets.xcassets */,
+				63824AB5DD609F9B560B8634 /* DockIcon.swift */,
 				A7D5839475B55F64F89A9CFA /* HelpView.swift */,
 				F84B0C999C870E7A149B6000 /* Localization.swift */,
 				43B27B10941E0EA71EB1F578 /* MainView.swift */,
@@ -170,6 +173,7 @@
 			files = (
 				43664DA721FA5E0C2A403EBA /* AppModel.swift in Sources */,
 				EDE31119BDC863309234EF69 /* AppmeisterApp.swift in Sources */,
+				D0A6B39DE628BFB9C410281E /* DockIcon.swift in Sources */,
 				9F5A9572580EE9A311E324E2 /* HelpView.swift in Sources */,
 				20DC5E5A172D071738FAC2E2 /* Localization.swift in Sources */,
 				22575BC46C46D9EB192F6143 /* MainView.swift in Sources */,

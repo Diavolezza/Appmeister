@@ -58,6 +58,7 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var model = model
         @Bindable var localization = Localization.shared
+        @Bindable var dock = DockIcon.shared
         Form {
             Section {
                 Picker(t("Sprache", "Language"), selection: $localization.choice) {
@@ -79,6 +80,7 @@ struct SettingsView: View {
             }
             Section {
                 Toggle(t("Beim Anmelden starten", "Open at login"), isOn: $model.startsAtLogin)
+                Toggle(t("Symbol im Dock nur bei offenem Fenster", "Show Dock icon only while a window is open"), isOn: $dock.onlyWithWindow)
                 if let error = model.loginItemError { Text(error).foregroundStyle(.red) }
                 LabeledContent(t("Mitteilungen", "Notifications")) {
                     switch model.notificationStatus {

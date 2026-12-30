@@ -24,6 +24,7 @@ Damit Homebrew Apps austauschen kann, muss Appmeister in den Systemeinstellungen
 
 - Scan von Hand oder einmal am Tag ab einer einstellbaren Uhrzeit
 - Symbol in der Menüleiste mit der Zahl der Updates, Mitteilung über neue Updates nach dem täglichen Scan
+- Symbol im Dock auf Wunsch nur bei offenem Fenster
 - Bei Updates stehen die Quelle und die Verlässlichkeit (sicher, wahrscheinlich, unsicher)
 - Weichen die Quellen voneinander ab, zeigt ein Klick auf den Pfeil links alle Angaben
 - Apps ohne Update-Quelle erscheinen unter „Nicht prüfbar“. Der Eintrag fehlt, solange es keine solchen Apps gibt. „Melden“ öffnet dort ein ausgefülltes GitHub-Formular oder eine Mail
