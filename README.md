@@ -88,6 +88,10 @@ The first group in `pattern` contains the version. `confidence` (`high`, `medium
 - Casks that need an administrator password can only be upgraded in Terminal. The app copies the command for you.
 - After an update, Webex, Discord and Creative Cloud often still have the old version number in the Applications folder. The app reads the version that is actually running.
 
+## Architecture
+
+The [architecture description based on arc42](docs/arc42.md) covers goals, building blocks, runtime behavior, decisions and risks in a short version with diagrams.
+
 ## Building
 
 Requirements: macOS 15 or later, Xcode with Swift 6 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
@@ -106,8 +110,6 @@ cd Core
 swift test
 swift run appscan
 ```
-
-Structure, runtime behavior and decisions are described in the [architecture](docs/arc42.md).
 
 ## Also by the same developer
 

@@ -88,6 +88,10 @@ Die erste Klammer in `pattern` enthält die Version. `confidence` (`high`, `medi
 - Casks, die ein Administratorpasswort brauchen, lassen sich nur im Terminal aktualisieren. Den Befehl kopiert die App.
 - Bei Webex, Discord und Creative Cloud steht im Programme-Ordner nach einem Update oft noch die alte Versionsnummer. Die App ermittelt deshalb die laufende Version.
 
+## Architektur
+
+Die [Architekturbeschreibung nach arc42](docs/arc42.de.md) enthält Ziele, Bausteine, Abläufe, Entscheidungen und Risiken in einer Kurzfassung mit Diagrammen.
+
 ## Bauen
 
 Voraussetzungen: macOS 15 oder neuer, Xcode mit Swift 6 und [XcodeGen](https://github.com/yonaskolb/XcodeGen).
@@ -112,8 +116,6 @@ cd Core
 swift test
 swift run appscan
 ```
-
-Aufbau, Abläufe und Entscheidungen beschreibt die [Architektur](docs/arc42.de.md).
 
 ## Vom selben Entwickler
 
