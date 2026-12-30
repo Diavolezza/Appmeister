@@ -44,7 +44,7 @@ Antworten mehrere Quellen, gilt die oberste.
 |---|---|---|
 | App Store | Store-Beleg in der App, Abfrage bei Apple und auf der Store-Seite | sicher |
 | Homebrew | App liegt im Caskroom, `brew outdated --greedy` | sicher |
-| Sparkle | `SUFeedURL`, ohne Betaversionen | sicher |
+| Sparkle | `SUFeedURL`, Vorabversionen nur, wenn selbst eine installiert ist | sicher |
 | Electron | `app-update.yml` in der App | sicher |
 | GitHub | Eintrag in der Quellenliste | sicher |
 | Hersteller | Versionsangabe auf einer Webseite, je App ein Eintrag in der Quellenliste | sicher oder wahrscheinlich |

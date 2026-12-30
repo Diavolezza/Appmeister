@@ -44,7 +44,7 @@ If several sources answer, the topmost one counts.
 |---|---|---|
 | App Store | Store receipt in the app, lookup at Apple and on the store page | certain |
 | Homebrew | App is in the Caskroom, `brew outdated --greedy` | certain |
-| Sparkle | `SUFeedURL`, without beta versions | certain |
+| Sparkle | `SUFeedURL`, pre-releases only if one is installed | certain |
 | Electron | `app-update.yml` in the app | certain |
 | GitHub | entry in the source list | certain |
 | Vendor | version on a web page, one entry per app in the source list | certain or likely |
