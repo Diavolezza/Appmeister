@@ -34,7 +34,7 @@ struct AppmeisterApp: App {
         MenuBarExtra {
             MenuContent().environment(model)
         } label: {
-            Image(systemName: "arrow.down.app")
+            Image(nsImage: menuBarSymbol).accessibilityLabel("Appmeister")
             if model.updateCount > 0 { Text("\(model.updateCount)") }
         }
 
@@ -43,6 +43,14 @@ struct AppmeisterApp: App {
         }
     }
 }
+
+/// In der Standardgröße wirkt das Symbol neben anderen in der Menüleiste zu klein.
+@MainActor private let menuBarSymbol: NSImage = {
+    let image = NSImage(systemSymbolName: "arrow.down.app", accessibilityDescription: "Appmeister")?
+        .withSymbolConfiguration(.init(pointSize: 17, weight: .medium)) ?? NSImage()
+    image.isTemplate = true   // passt sich hellen und dunklen Menüleisten an
+    return image
+}()
 
 private let repository = URL(string: "https://github.com/Diavolezza/Appmeister")!
 
