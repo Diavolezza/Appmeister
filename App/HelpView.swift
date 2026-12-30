@@ -30,8 +30,8 @@ struct HelpView: View {
                       "**App Store Updates:** the button at the top opens the updates page in the App Store, where you can update all store apps at once."),
             LocalText("**Homebrew aktualisieren:** Der Knopf oben aktualisiert alle veralteten Homebrew-Pakete, „Aktualisieren“ in der Zeile nur das eine. Laufende Apps bitte vorher beenden. Braucht ein Paket das Mac-Passwort, muss der Befehl im Terminal laufen.",
                       "**Upgrade Homebrew:** the button at the top upgrades all outdated Homebrew packages, “Upgrade” in a row only that one. Please quit running apps first. If a package needs your Mac password, run the command in Terminal."),
-            LocalText("Aktualisierte Apps verschwinden kurz darauf von selbst aus der Liste. Ein neuer Scan ist dafür nicht nötig.",
-                      "Updated apps disappear from the list shortly afterwards. No new scan is needed."),
+            LocalText("Aktualisierte Apps verschwinden kurz darauf von selbst aus der Liste. Ein neuer Scan ist dafür nicht nötig, auch wenn das Update im Terminal lief.",
+                      "Updated apps disappear from the list shortly afterwards. No new scan is needed, even if the update ran in Terminal."),
         ]),
         Topic(title: LocalText("Scannen", "Scanning"), symbol: "arrow.clockwise", lines: [
             LocalText("**Von Hand:** Knopf rechts oben oder ⌘R.",

@@ -29,7 +29,7 @@ Homebrew loads casks from third-party taps only after you trust them, hence the 
 - Exclude an app from checking as long as the installed version stays the same
 - Upgrade outdated Homebrew formulae and casks one by one or all at once, plus a list of all installed packages
 - A button opens the updates page in the App Store, where you can update all store apps at once
-- Updated apps disappear from the list without a new scan
+- Updated apps and Homebrew packages disappear from the list without a new scan
 - An orange dot in the sidebar marks lists with open updates
 - “What’s new?” when expanding an update, if the App Store, Sparkle or GitHub provides details
 - New versions of Appmeister appear in the same list. The button opens the download page

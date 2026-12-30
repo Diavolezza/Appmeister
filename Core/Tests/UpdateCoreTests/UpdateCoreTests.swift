@@ -465,3 +465,17 @@ func preReleaseStaysInItsChannel(version: String, build: String, latest: String,
     #expect(finding.latest == latest && finding.isNewer == newer)
     #expect((finding.channel != nil) == !latest.hasPrefix("4.5.0"))
 }
+
+@Test func brewChangesAreReadFromDisk() throws {
+    let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    for path in ["Cellar/alt/1.0", "Cellar/neu/2.0_1", "Caskroom/app/3,1"] {
+        try FileManager.default.createDirectory(at: root.appending(path: path), withIntermediateDirectories: true)
+    }
+    func item(_ name: String, _ latest: String, cask: Bool = false) -> BrewItem {
+        BrewItem(name: name, installed: "1.0", latest: latest, isCask: cask, pinned: false)
+    }
+    let items = [item("alt", "2.0"), item("neu", "2.0_1"), item("weg", "2.0"), item("wer/tap/app", "3,1", cask: true), item("alt", "1.0")]
+    let changed = Homebrew.changed(items, folders: ["Cellar", "Caskroom"].map { root.appending(path: $0).path })
+    #expect(changed.map(\.token) == ["neu", "weg", "app"])
+}

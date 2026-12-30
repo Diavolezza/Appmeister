@@ -29,7 +29,7 @@ Homebrew lädt Casks aus fremden Taps erst nach einer Freigabe, daher die Zeile 
 - Eine App lässt sich von der Prüfung ausnehmen, solange die installierte Version gleich bleibt
 - Veraltete Homebrew-Formeln und Casks einzeln oder alle auf einmal aktualisieren, dazu eine Liste aller installierten Pakete
 - Ein Knopf öffnet die Update-Seite im App Store, dort lassen sich alle Store-Apps auf einmal aktualisieren
-- Aktualisierte Apps verschwinden ohne neuen Scan aus der Liste
+- Aktualisierte Apps und Homebrew-Pakete verschwinden ohne neuen Scan aus der Liste
 - Ein orangener Punkt in der Seitenleiste markiert Listen mit offenen Updates
 - „Was ist neu?“ beim Aufklappen eines Updates, sofern App Store, Sparkle oder GitHub Angaben dazu haben
 - Neue Versionen von Appmeister erscheinen in derselben Liste. Der Knopf öffnet die Seite zum Herunterladen

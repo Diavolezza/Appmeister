@@ -55,6 +55,7 @@ final class AppModel {
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var watcher: FolderWatcher?
+    @ObservationIgnored private var brewWatcher: FolderWatcher?
     @ObservationIgnored private var upgradeQueue: [BrewItem] = []
     @ObservationIgnored private var isRechecking = false
     @ObservationIgnored private var recheckPause = Date.distantPast
@@ -81,6 +82,13 @@ final class AppModel {
         watcher = FolderWatcher(["/Applications", NSHomeDirectory() + "/Applications"], latency: 15) { [weak self] in
             Task { @MainActor in await self?.recheckChanged() }
         }
+        // Pakete können auch im Terminal aktualisiert werden.
+        let brewFolders = Homebrew.folders.filter { FileManager.default.fileExists(atPath: $0) }
+        if !brewFolders.isEmpty {
+            brewWatcher = FolderWatcher(brewFolders, latency: 15) { [weak self] in
+                Task { @MainActor in await self?.recheckPackages() }
+            }
+        }
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in await self?.recheckChanged() }
         }
@@ -92,6 +100,7 @@ final class AppModel {
         }
         // Ergebnisse älterer Programmversionen enthalten die Homebrew-Pakete noch nicht.
         if result?.brewInstalled == nil { startScan() } else { scheduleCheck() }
+        Task { await recheckPackages() }
     }
 
     // MARK: Scan
@@ -185,6 +194,19 @@ final class AppModel {
             }
         }
         apply(new)
+    }
+
+    /// brew wird nur befragt, wenn eines der offenen Pakete inzwischen aktualisiert oder entfernt wurde.
+    private func recheckPackages() async {
+        guard !isScanning, !isUpgrading, let before = result else { return }
+        let open = before.brew + (before.brewInstalled ?? []).filter(\.isOutdated)
+        guard !open.isEmpty, await Task.detached(operation: { !Homebrew.changed(open).isEmpty }).value,
+              let packages = await Scanner(excluded: excluded).packages(before.apps.map(\.app)),
+              !isScanning, !isUpgrading, var new = result, new.date == before.date else { return }
+        new.brew = packages.brew
+        new.brewInstalled = packages.installed
+        apply(new)
+        await recheckChanged()
     }
 
     // MARK: Homebrew

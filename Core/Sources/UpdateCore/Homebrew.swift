@@ -1,8 +1,24 @@
 import Foundation
 
-enum Homebrew {
+public enum Homebrew {
     static func executable() -> String? {
         ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+
+    /// Hier legt brew die installierten Versionen ab, je Paket ein Ordner.
+    public static var folders: [String] {
+        guard let brew = executable() else { return [] }
+        let prefix = URL(filePath: brew).deletingLastPathComponent().deletingLastPathComponent()
+        return ["Cellar", "Caskroom"].map { prefix.appending(path: $0).path }
+    }
+
+    /// Veraltete Pakete, deren neue Version schon auf der Festplatte liegt oder die entfernt wurden. brew läuft dafür nicht.
+    public static func changed(_ items: [BrewItem], folders: [String] = folders) -> [BrewItem] {
+        items.filter { item in
+            guard item.isOutdated, let folder = folders.first(where: { $0.hasSuffix(item.isCask ? "/Caskroom" : "/Cellar") }) else { return false }
+            let versions = try? FileManager.default.contentsOfDirectory(atPath: folder + "/" + item.token)
+            return versions?.contains(item.latest) ?? true
+        }
     }
 
     /// Liest nur: `brew outdated` installiert nichts, frischt aber bei Bedarf den eigenen Paketindex auf.
