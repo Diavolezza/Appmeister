@@ -12,20 +12,39 @@ enum SparkleSource {
     }
 
     static func evaluate(_ items: [AppcastItem], app: InstalledApp) -> Finding? {
-        guard let (item, latest) = versions(items).max(by: { $0.1 < $1.1 }), let current = installed(app, comparedTo: item) else { return nil }
-        return Finding(source: .sparkle, confidence: .high, latest: item.version ?? item.build, isNewer: latest > current)
+        guard let (item, latest) = versions(items, app: app).max(by: { $0.1 < $1.1 }), let current = installed(app, comparedTo: item) else { return nil }
+        var name = item.version ?? item.build
+        // Vorabversionen unterscheiden sich oft nur in der Buildnummer.
+        if latest > current, let version = item.version, version == app.version, let build = item.build { name = "\(version) (\(build))" }
+        return Finding(source: .sparkle, confidence: .high, latest: name, isNewer: latest > current,
+                       note: item.channel.map { LocalText("Vorabversion, Kanal „\($0)“", "Pre-release, channel “\($0)”") })
     }
 
     /// Alle neueren Versionen, die neueste zuerst
     static func newer(_ items: [AppcastItem], app: InstalledApp) -> [AppcastItem] {
-        versions(items).filter { item, version in installed(app, comparedTo: item).map { version > $0 } ?? false }
+        versions(items, app: app).filter { item, version in installed(app, comparedTo: item).map { version > $0 } ?? false }
             .sorted { $0.1 > $1.1 }.map(\.0)
     }
 
-    private static func versions(_ items: [AppcastItem]) -> [(AppcastItem, AppVersion)] {
-        // Einträge mit Kanal sind Vorabversionen und werden nur auf Wunsch angeboten.
-        items.filter { $0.channel == nil && $0.isForMac && SystemVersion.satisfies($0.minimumSystem ?? "0") }
+    private static func versions(_ items: [AppcastItem], app: InstalledApp) -> [(AppcastItem, AppVersion)] {
+        let usable = items.filter { $0.isForMac && SystemVersion.satisfies($0.minimumSystem ?? "0") }
             .compactMap { item in AppVersion(item.build ?? item.version ?? "").map { (item, $0) } }
+        let channels = channels(usable, app: app)
+        return usable.filter { item, _ in item.channel.map(channels.contains) ?? true }
+    }
+
+    /// Einträge mit Kanal sind Vorabversionen. Sie zählen nur, wenn selbst eine installiert ist, die neuer ist als die letzte fertige Version.
+    private static func channels(_ items: [(AppcastItem, AppVersion)], app: InstalledApp) -> Set<String> {
+        let stable = items.filter { $0.0.channel == nil }.max { $0.1 < $1.1 }
+        if let stable {
+            guard let current = installed(app, comparedTo: stable.0), current > stable.1 else { return [] }
+        }
+        let own = items.map(\.0).filter { $0.channel != nil }
+        // Am genauesten ist die Buildnummer. Der Hersteller nimmt ältere Builds aber oft aus der Liste.
+        for matches in [own.filter { $0.build != nil && $0.build == app.build }, own.filter { $0.version != nil && $0.version == app.version }] {
+            if !matches.isEmpty { return Set(matches.compactMap(\.channel)) }
+        }
+        return stable == nil ? [] : Set(own.compactMap(\.channel))
     }
 
     private static func installed(_ app: InstalledApp, comparedTo item: AppcastItem) -> AppVersion? {

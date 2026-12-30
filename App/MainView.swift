@@ -240,7 +240,8 @@ struct AppRow: View {
     }
 
     private var versionLine: Text {
-        let installed = report.app.version ?? t("unbekannt", "unknown")
+        var installed = report.app.version ?? t("unbekannt", "unknown")
+        if let build = report.app.build, report.headline?.latest?.hasPrefix("\(installed) (") == true { installed += " (\(build))" }
         if model.isExcluded(report) { return Text(t("\(installed), wird in dieser Version nicht geprüft", "\(installed), not checked in this version")) }
         switch report.status {
         case .update: return Text(t("\(installed) → \(report.decisive?.latest ?? "neuer")", "\(installed) → \(report.decisive?.latest ?? "newer")"))

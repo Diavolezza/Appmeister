@@ -449,3 +449,18 @@ private let notesFeed = """
     #expect(ReleaseNotes.isAvailable(for: AppReport(app: app("0.3.0"), findings: [finding])))
     #expect(!ReleaseNotes.isAvailable(for: AppReport(app: app("0.3.0"), findings: [Finding(source: .caskCatalog, confidence: .high, latest: "2", isNewer: true)])))
 }
+
+/// coconutBattery am 30.12.2026
+@Test(arguments: [
+    ("4.6.0t", "603", "4.6.0t (605)", true),    // Testversion, der eigene Build steht nicht mehr in der Liste
+    ("4.6.0t", "605", "4.6.0t", false),
+    ("4.5.1b", "527", "4.5.1b", false),         // Betaversion: Der Kanal „testing“ zählt nicht.
+    ("4.5.0", "522", "4.5.0", false),           // fertige Version
+    ("4.5.0b", "519", "4.5.0", true),
+])
+func preReleaseStaysInItsChannel(version: String, build: String, latest: String, newer: Bool) throws {
+    func item(_ build: String, _ version: String, _ channel: String? = nil) -> AppcastItem { AppcastItem(build: build, version: version, channel: channel) }
+    let items = [item("605", "4.6.0t", "testing"), item("527", "4.5.1b", "beta"), item("522", "4.5.0"), item("519", "4.5.0b", "beta")]
+    let finding = try #require(SparkleSource.evaluate(items, app: app(version, build)))
+    #expect(finding.latest == latest && finding.isNewer == newer)
+}
