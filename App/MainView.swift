@@ -196,7 +196,7 @@ struct AppRow: View {
                     Text(report.app.name).fontWeight(.medium)
                     HStack(spacing: 14) {
                         versionLine.foregroundStyle(.secondary)
-                        if let finding = report.headline, !model.isExcluded(report) { SourceLabel(finding: finding) }
+                        if let finding = report.headline, !model.isExcluded(report), !offersAdoption { SourceLabel(finding: finding) }
                     }
                     .font(.callout)
                 }
@@ -305,7 +305,16 @@ struct SourceLabel: View {
     var body: some View {
         Text(t("Quelle: ", "Source: ") + t(finding.source.label) + (finding.confidence == .high ? "" : ", " + t(finding.confidence.label))
             + (finding.channel == nil ? "" : t(", Vorabversion", ", pre-release")))
-            .foregroundStyle(.secondary).lineLimit(1)
+            .foregroundStyle(.secondary).lineLimit(1).help(explanation)
+    }
+
+    private var explanation: String {
+        switch (finding.source, finding.confidence) {
+        case (_, .high): t("Die Angabe stammt direkt aus der Update-Quelle der App.", "This information comes directly from the app’s update source.")
+        case (.caskCatalog, .medium): t("Die Kennung der App steht auch im Homebrew-Katalog.", "The app’s identifier is also listed in the Homebrew catalog.")
+        case (.caskCatalog, .low): t("Im Homebrew-Katalog passt nur der Name. Bitte in der App selbst nachsehen, ob es die Version gibt.", "Only the name matches in the Homebrew catalog. Please check in the app itself whether this version exists.")
+        default: t("Bitte in der App selbst nachsehen, ob es die Version gibt.", "Please check in the app itself whether this version exists.")
+        }
     }
 }
 
