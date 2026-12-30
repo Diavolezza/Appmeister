@@ -16,8 +16,13 @@ enum SparkleSource {
         var name = item.version ?? item.build
         // Vorabversionen unterscheiden sich oft nur in der Buildnummer.
         if latest > current, let version = item.version, version == app.version, let build = item.build { name = "\(version) (\(build))" }
-        return Finding(source: .sparkle, confidence: .high, latest: name, isNewer: latest > current,
-                       note: item.channel.map { LocalText("Vorabversion, Kanal „\($0)“", "Pre-release, channel “\($0)”") })
+        var result = Finding(source: .sparkle, confidence: .high, latest: name, isNewer: latest > current)
+        result.channel = item.channel
+        result.note = item.channel.map {
+            LocalText("Vorabversion aus dem Kanal „\($0)“. Bietet die App das Update nicht an, bitte dort in den Einstellungen Vorabversionen einschalten.",
+                      "Pre-release from the channel “\($0)”. If the app does not offer the update, please turn on pre-releases in its settings.")
+        }
+        return result
     }
 
     /// Alle neueren Versionen, die neueste zuerst

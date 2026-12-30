@@ -273,7 +273,8 @@ struct SubmissionButtons: View {
 struct SourceLabel: View {
     let finding: Finding
     var body: some View {
-        Text(t("Quelle: ", "Source: ") + t(finding.source.label) + (finding.confidence == .high ? "" : ", " + t(finding.confidence.label)))
+        Text(t("Quelle: ", "Source: ") + t(finding.source.label) + (finding.confidence == .high ? "" : ", " + t(finding.confidence.label))
+            + (finding.channel == nil ? "" : t(", Vorabversion", ", pre-release")))
             .foregroundStyle(.secondary).lineLimit(1)
     }
 }

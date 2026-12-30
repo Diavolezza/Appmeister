@@ -463,4 +463,5 @@ func preReleaseStaysInItsChannel(version: String, build: String, latest: String,
     let items = [item("605", "4.6.0t", "testing"), item("527", "4.5.1b", "beta"), item("522", "4.5.0"), item("519", "4.5.0b", "beta")]
     let finding = try #require(SparkleSource.evaluate(items, app: app(version, build)))
     #expect(finding.latest == latest && finding.isNewer == newer)
+    #expect((finding.channel != nil) == !latest.hasPrefix("4.5.0"))
 }

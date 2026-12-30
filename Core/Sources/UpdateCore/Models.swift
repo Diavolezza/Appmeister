@@ -64,6 +64,8 @@ public struct Finding: Codable, Sendable, Hashable {
     public var link: String?
     /// Der Hersteller hat eine eigenständige neue App veröffentlicht, die alte bleibt daneben bestehen.
     public var isSuccessor: Bool?
+    /// Kanal einer Vorabversion, zum Beispiel „beta“
+    public var channel: String?
 
     public init(source: UpdateSource, confidence: Confidence, latest: String? = nil, isNewer: Bool = false,
                 note: LocalText? = nil, error: LocalText? = nil, link: String? = nil) {
