@@ -11,6 +11,8 @@ struct CaskEntry: Sendable {
     /// Dateinamen aus den Aufräumregeln: schwacher Beleg, weil auch fremde Kennungen vorkommen
     var zapNames: Set<String>
     var updatesItself = false
+    /// Homebrew würde weitere Pakete mitinstallieren, bei Godot_mono zum Beispiel das .NET SDK.
+    var needsOtherPackages = false
 }
 
 /// Der öffentliche Katalog aller Homebrew-Casks. Er hilft auch bei Apps, die ohne Homebrew installiert wurden.
@@ -62,7 +64,7 @@ struct CaskCatalog: Sendable {
         let file = (app.path as NSString).lastPathComponent.lowercased()
         // Gibt es mehrere Casks mit demselben Dateinamen (Eclipse), bleibt offen, welcher der richtige ist.
         let candidates = Set(index[file] ?? []).map { entries[$0] }.filter { $0.appNames.contains(file) && !$0.token.contains("@") }
-        guard let entry = match(app)?.entry, candidates.map(\.token) == [entry.token], !entry.updatesItself,
+        guard let entry = match(app)?.entry, candidates.map(\.token) == [entry.token], !entry.updatesItself, !entry.needsOtherPackages,
               entry.version.split(separator: ",").first.map(String.init) == app.version else { return nil }
         return entry.token
     }
@@ -113,6 +115,8 @@ struct CaskCatalog: Sendable {
         if let depth = versionDepth[token] { version = version.split(separator: ".").prefix(depth).joined(separator: ".") }
         var entry = CaskEntry(token: token, version: version, homepage: raw["homepage"] as? String,
                               names: [normalize(token)], appNames: [], uninstallIDs: [], zapNames: [])
+        let needs = raw["depends_on"] as? [String: Any] ?? [:]
+        entry.needsOtherPackages = !strings(needs["cask"]).isEmpty || !strings(needs["formula"]).isEmpty
         entry.updatesItself = raw["auto_updates"] as? Bool == true
         for name in raw["name"] as? [String] ?? [] { entry.names.insert(normalize(name)) }
         for artifact in raw["artifacts"] as? [[String: Any]] ?? [] {

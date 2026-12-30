@@ -252,6 +252,7 @@ private func fakeBrew(_ body: String) throws -> String {
     let brew = try fakeBrew("echo 'Error: kaputt' >&2; exit 1")
     await #expect { try await Homebrew.upgrade(item, brew: brew) } throws: { ($0 as? SourceError)?.text.de == "kaputt" }
     #expect(Homebrew.failure(log: "sudo: a terminal is required to read the password")?.text.de.contains("App-Verwaltung") == true)
+    #expect(Homebrew.failure(log: "sudo: a password is required\nError: `/usr/bin/sudo -E -- /usr/sbin/installer -pkg x`")?.text.de.contains("Mac-Passwort") == true)
     #expect(Homebrew.failure(log: "alles gut") == nil)
 }
 
@@ -486,6 +487,8 @@ func preReleaseStaysInItsChannel(version: String, build: String, latest: String,
     #expect(catalog.adoptable(app("3.01", name: "SilentKnight3", id: "co.eclecticlight.SilentKnight3")) == nil)
     #expect(catalog.adoptable(app("4.42", name: "Eclipse", id: "epp.package.jee")) == nil)
     let updating = try CaskCatalog(json: Data(casks.replacing(#""version":"3.02""#, with: #""version":"3.02","auto_updates":true"#).utf8))
+    let needing = try CaskCatalog(json: Data(casks.replacing(#""version":"3.02""#, with: #""version":"3.02","depends_on":{"cask":["dotnet-sdk"]}"#).utf8))
+    #expect(needing.adoptable(app("3.02", name: "SilentKnight3", id: "co.eclecticlight.SilentKnight3")) == nil)
     #expect(updating.adoptable(app("3.02", name: "SilentKnight3", id: "co.eclecticlight.SilentKnight3")) == nil)
 }
 

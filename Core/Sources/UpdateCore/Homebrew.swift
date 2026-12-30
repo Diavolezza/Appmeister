@@ -60,6 +60,10 @@ public enum Homebrew {
     /// Macht aus der Ausgabe von brew eine kurze Meldung.
     static func failure(log: String) -> SourceError? {
         if log.contains("sudo: a terminal is required") || log.contains("sudo: a password is required") {
+            if log.contains("/usr/sbin/installer") {
+                return SourceError("Dieses Paket braucht dein Mac-Passwort. Bitte den Befehl kopieren und im Terminal ausführen.",
+                                   "This package needs your Mac password. Please copy the command and run it in Terminal.")
+            }
             // brew fragt auch dann nach dem Passwort, wenn macOS nur die Änderung an einer fremden App verhindert hat.
             return SourceError(notAllowed.de, notAllowed.en)
         }
