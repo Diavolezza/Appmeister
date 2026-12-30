@@ -127,7 +127,8 @@ struct CaskCatalog: Sendable {
             }
             for rule in maps(artifact["uninstall"]) {
                 for key in ["quit", "signal", "pkgutil", "launchctl"] {
-                    for text in strings(rule[key]) where text.contains(".") { entry.uninstallIDs.insert(text.lowercased()) }
+                    // „io.balena.etcher.*“ steht für die App und ihre Hilfsprogramme.
+                    for text in strings(rule[key]) where text.contains(".") { entry.uninstallIDs.insert(text.lowercased().replacing(/\.\*$/, with: "")) }
                 }
                 for text in strings(rule["delete"]) where text.hasSuffix(".app") {
                     entry.appNames.insert((text as NSString).lastPathComponent.lowercased())

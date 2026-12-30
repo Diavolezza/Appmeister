@@ -4,6 +4,10 @@
       "name": "Archi",
       "github": "archimatetool/archi.io"
     },
+    "io.balena.etcher": {
+      "name": "Etcher (balenaEtcher)",
+      "github": "balena-io/etcher"
+    },
     "com.adobe.acc.AdobeCreativeCloud": {
       "name": "Creative Cloud",
       "url": "https://ffc-static-cdn.oobesaas.adobe.com/features/v3/macarm64/ccdConfig.xml",

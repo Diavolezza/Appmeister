@@ -540,3 +540,10 @@ func preReleaseStaysInItsChannel(version: String, build: String, latest: String,
     #expect(AppStoreSource.escaped("de.wanner-it.app_1") == "de.wanner-it.app_1")
     #expect(AppStoreSource.escaped("a b&c=ü") == "a%20b%26c%3D%C3%BC")
 }
+
+@Test func renamedAppIsFoundByIdentifierWithWildcard() throws {
+    let casks = #"[{"token":"etcher","version":"2.1.12","name":["Etcher"],"artifacts":[{"uninstall":[{"quit":"io.balena.etcher.*"}]},{"app":["Etcher.app"]}]}]"#
+    let old = InstalledApp(path: "/Applications/balenaEtcher.app", name: "balenaEtcher", bundleID: "io.balena.etcher", version: "2.1.6", build: "2.1.6")
+    #expect(try CaskCatalog(json: Data(casks.utf8)).check(old)?.isNewer == true)
+    #expect(SourceList.bundled[old] != nil)
+}
