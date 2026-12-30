@@ -73,7 +73,7 @@ struct AppmeisterApp: App {
     return image
 }()
 
-private let repository = URL(string: "https://github.com/Diavolezza/Appmeister")!
+let repository = URL(string: "https://github.com/Diavolezza/Appmeister")!
 
 /// Standardfenster von macOS, ergänzt um den Link zum Quelltext
 @MainActor private func showAbout() {
