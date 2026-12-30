@@ -24,8 +24,9 @@ struct SourceList: Sendable {
     static let bundled = file.flatMap { try? SourceList(json: Data(contentsOf: $0)) } ?? SourceList(apps: [:])
     private static let address = "https://raw.githubusercontent.com/Diavolezza/Appmeister/main/Core/Sources/UpdateCore/Resources/sources.json"
 
+    /// Höchstens eine Anfrage am Tag. 20 Stunden, damit der tägliche Scan nicht knapp vor Ablauf liegt.
     static func load() async -> SourceList {
-        (try? SourceList(json: await Web.get(address))) ?? bundled
+        (try? SourceList(json: await Web.cached(address, file: "sources.json", maxAge: 20 * 3600))) ?? bundled
     }
 
     private init(apps: [String: Entry]) { self.apps = apps }

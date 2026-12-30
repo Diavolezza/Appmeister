@@ -356,3 +356,41 @@ private func scan(_ apps: [InstalledApp], _ brew: [BrewItem]? = []) -> ScanResul
     #expect(mail.hasPrefix("mailto:dev@wanner-it.de?subject="))
     #expect(mail.contains("de.foo.bar") && mail.contains("1.2%2B3") && !mail.contains("geheim"))
 }
+
+@Test func cacheAvoidsDownloads() async throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    var tags: [String?] = []
+    func fetch(maxAge: TimeInterval, code: Int, body: String = "") async throws -> String {
+        let data = try await Web.cached("https://a.de/x", file: "x", maxAge: maxAge, folder: folder) { request in
+            tags.append(request.value(forHTTPHeaderField: "If-None-Match"))
+            return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: nil, headerFields: ["ETag": "t-\(body)"])!)
+        }
+        return String(decoding: data, as: UTF8.self)
+    }
+    #expect(try await fetch(maxAge: 60, code: 200, body: "eins") == "eins")
+    #expect(try await fetch(maxAge: 60, code: 200, body: "zwei") == "eins")   // jung genug, keine Anfrage
+    #expect(tags == [nil])
+    #expect(try await fetch(maxAge: 0, code: 304) == "eins")
+    #expect(try await fetch(maxAge: 0, code: 200, body: "zwei") == "zwei")
+    #expect(tags == [nil, "t-eins", "t-eins"])
+    await #expect(throws: SourceError.self) { try await fetch(maxAge: 0, code: 500) }
+    #expect(try await fetch(maxAge: 60, code: 500) == "zwei")
+}
+
+@Test func watcherReportsChangesInSubfolders() async throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    let inner = folder.appending(path: "Test.app/Contents")
+    try FileManager.default.createDirectory(at: inner, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let (stream, continuation) = AsyncStream.makeStream(of: Bool.self)
+    let watcher = FolderWatcher([folder.path], latency: 0.1) { continuation.yield(true) }
+    _ = Task {
+        try await Task.sleep(for: .milliseconds(300))
+        try Data("1".utf8).write(to: inner.appending(path: "Info.plist"))
+        try await Task.sleep(for: .seconds(10))
+        continuation.yield(false)
+    }
+    #expect(await stream.first { _ in true } == true)
+    withExtendedLifetime(watcher) {}
+}

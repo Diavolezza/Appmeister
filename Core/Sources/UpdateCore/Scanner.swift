@@ -14,7 +14,7 @@ public struct Scanner: Sendable {
         let apps = AppInventory.scan()
         var warnings: [LocalText] = []
 
-        async let catalogTask = Result.capture { try await CaskCatalog.load() }
+        async let catalogTask = Result.capture { try await CaskCatalog.load(maxAge: 3600) }
         async let brewTask = brewState()
         async let sourceTask = SourceList.load()
         let catalogResult = await catalogTask, (brewResult, installedResult) = await brewTask
@@ -40,9 +40,9 @@ public struct Scanner: Sendable {
         }
     }
 
-    /// Fragt die Quellen nur für diese Apps neu ab. `known` sind alle Apps des letzten Scans.
+    /// Fragt die Quellen nur für diese Apps neu ab, der Katalog vom letzten Scan genügt dafür. `known` sind alle Apps des letzten Scans.
     public func recheck(_ apps: [InstalledApp], known: [InstalledApp]) async -> [AppReport] {
-        async let catalogTask = Result.capture { try await CaskCatalog.load() }
+        async let catalogTask = Result.capture { try await CaskCatalog.load(maxAge: 48 * 3600) }
         async let sourceTask = SourceList.load()
         let brew = apps.contains { $0.caskToken != nil } ? await brewState().outdated : .success([])
         return await check(apps, known: known, catalog: try? catalogTask.get(), brew: brew, sources: await sourceTask, progress: { _ in })

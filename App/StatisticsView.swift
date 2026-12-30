@@ -42,8 +42,8 @@ struct StatisticsView: View {
     }
 
     var body: some View {
-        // Ohne Aktualisierung um Mitternacht bliebe „Diese Woche“ stehen, solange das Fenster offen ist.
-        TimelineView(.everyMinute) { context in
+        // „Diese Woche“ soll auch bei offenem Fenster nach Mitternacht stimmen.
+        TimelineView(.periodic(from: Calendar.current.startOfDay(for: .now), by: 3600)) { context in
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     table(context.date)

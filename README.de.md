@@ -50,7 +50,7 @@ Antworten mehrere Quellen, gilt die oberste.
 
 ### Quellenliste
 
-Apps ohne eigene Update-Adresse stehen in [`sources.json`](Core/Sources/UpdateCore/Resources/sources.json). Appmeister lädt die Liste bei jedem Scan aus diesem Repository. Neue Einträge gelten deshalb ohne neue Programmversion. Ist GitHub nicht erreichbar, gilt die mitgelieferte Liste.
+Apps ohne eigene Update-Adresse stehen in [`sources.json`](Core/Sources/UpdateCore/Resources/sources.json). Appmeister prüft höchstens einmal am Tag, ob es in diesem Repository eine neue Liste gibt. Neue Einträge gelten deshalb ohne neue Programmversion. Ist GitHub nicht erreichbar, gilt die mitgelieferte Liste.
 
 Der Schlüssel ist die Kennung der App (`CFBundleIdentifier`). Es gibt drei Arten von Einträgen:
 
@@ -61,6 +61,12 @@ Der Schlüssel ist die Kennung der App (`CFBundleIdentifier`). Es gibt drei Arte
 ```
 
 Die erste Klammer in `pattern` enthält die Version. `confidence` (`high`, `medium`, `low`) und `note` (Texte für `de` und `en`) sind freiwillig. Alle Adressen brauchen `https`. Vorschläge sind als [Meldung](https://github.com/Diavolezza/Appmeister/issues/new?template=app.yml) oder Pull Request willkommen.
+
+### Datenverkehr
+
+- Die Quellenliste (gut 1 KB) wird höchstens einmal am Tag abgefragt, der Homebrew-Katalog (gut 2 MB) höchstens einmal in der Stunde bei einem Scan. Beide werden nur geladen, wenn sie sich geändert haben.
+- Zwischen den Scans werden nur Apps geprüft, deren Version sich geändert hat. Änderungen im Programme-Ordner meldet macOS.
+- Appmeister hat keinen eigenen Server und überträgt keine Liste der installierten Apps. Apple und die Hersteller bekommen Anfragen zu den einzelnen Apps.
 
 ## Grenzen
 

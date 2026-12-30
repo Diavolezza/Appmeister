@@ -54,7 +54,7 @@ final class AppModel {
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var timer: Timer?
-    @ObservationIgnored private var recheckTimer: Timer?
+    @ObservationIgnored private var watcher: FolderWatcher?
     @ObservationIgnored private var upgradeQueue: [BrewItem] = []
     @ObservationIgnored private var isRechecking = false
     @ObservationIgnored private var recheckPause = Date.distantPast
@@ -71,9 +71,17 @@ final class AppModel {
 
         // Ein Timer auf die volle Uhrzeit liefe im Ruhezustand nicht. Deshalb wird regelmäßig und nach dem Aufwachen geprüft.
         timer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.scheduleCheck() }
+            Task { @MainActor in
+                self?.scheduleCheck()
+                await self?.recheckChanged()
+            }
         }
-        recheckTimer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
+        timer?.tolerance = 120
+        // Einige Apps legen Updates in anderen Ordnern ab. Dafür wird auch beim Wechsel in diese App nachgesehen.
+        watcher = FolderWatcher(["/Applications", NSHomeDirectory() + "/Applications"], latency: 15) { [weak self] in
+            Task { @MainActor in await self?.recheckChanged() }
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in await self?.recheckChanged() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in

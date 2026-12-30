@@ -17,8 +17,9 @@ struct CaskCatalog: Sendable {
     private let entries: [CaskEntry]
     private let index: [String: [Int]]
 
-    static func load() async throws -> CaskCatalog {
-        try CaskCatalog(json: await Web.get("https://formulae.brew.sh/api/cask.json"))
+    /// Der Katalog hat gepackt gut 2 MB. Er wird nur neu geladen, wenn er sich geändert hat.
+    static func load(maxAge: TimeInterval) async throws -> CaskCatalog {
+        try CaskCatalog(json: await Web.cached("https://formulae.brew.sh/api/cask.json", file: "cask.json", maxAge: maxAge))
     }
 
     init(json: Data) throws {

@@ -50,7 +50,7 @@ If several sources answer, the topmost one counts.
 
 ### Source list
 
-Apps without an update address of their own are listed in [`sources.json`](Core/Sources/UpdateCore/Resources/sources.json). Appmeister loads the list from this repository on every scan, so new entries work without a new app version. If GitHub cannot be reached, the bundled list is used.
+Apps without an update address of their own are listed in [`sources.json`](Core/Sources/UpdateCore/Resources/sources.json). Appmeister asks for a new list in this repository at most once a day, so new entries work without a new app version. If GitHub cannot be reached, the bundled list is used.
 
 The key is the identifier of the app (`CFBundleIdentifier`). There are three kinds of entries:
 
@@ -61,6 +61,12 @@ The key is the identifier of the app (`CFBundleIdentifier`). There are three kin
 ```
 
 The first group in `pattern` contains the version. `confidence` (`high`, `medium`, `low`) and `note` (texts for `de` and `en`) are optional. All addresses must use `https`. Suggestions are welcome as a [report](https://github.com/Diavolezza/Appmeister/issues/new?template=app.yml) or pull request.
+
+### Network traffic
+
+- The source list (just over 1 KB) is requested at most once a day, the Homebrew catalog (just over 2 MB) at most once an hour during a scan. Both are downloaded only if they have changed.
+- Between scans, the app only checks apps whose version has changed. macOS reports changes in the Applications folder.
+- Appmeister has no server of its own and does not transmit a list of installed apps. Apple and the vendors receive requests for individual apps.
 
 ## Limits
 
