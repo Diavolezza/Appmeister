@@ -394,3 +394,58 @@ private func scan(_ apps: [InstalledApp], _ brew: [BrewItem]? = []) -> ScanResul
     #expect(await stream.first { _ in true } == true)
     withExtendedLifetime(watcher) {}
 }
+
+private let notesFeed = """
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel>
+<item><sparkle:version>1</sparkle:version><sparkle:shortVersionString>1.0</sparkle:shortVersionString><description>alt</description></item>
+<item><sparkle:version>3</sparkle:version><sparkle:shortVersionString>1.2</sparkle:shortVersionString>
+<description xml:lang="en"><![CDATA[<style>a{}</style><ul><li>Faster &amp; smaller</li></ul>]]></description>
+<description xml:lang="de"><![CDATA[<ul><li>Schneller</li></ul>]]></description>
+<description xml:lang="zh">x</description></item>
+<item><sparkle:version>2</sparkle:version><sparkle:shortVersionString>1.1</sparkle:shortVersionString></item>
+</channel></rss>
+"""
+
+@Test func sparkleNotesByLanguageAndVersion() throws {
+    let newer = SparkleSource.newer(AppcastParser.parse(Data(notesFeed.utf8)), app: app("1.0", "1"))
+    #expect(newer.map(\.version) == ["1.2", "1.1"])
+    #expect(AppcastItem.pick(newer[0].notes, .de)?.contains("Schneller") == true)
+    let english = try #require(AppcastItem.pick(newer[0].notes, .en))
+    #expect(ReleaseNotes.plain(html: english).trimmingCharacters(in: .whitespacesAndNewlines) == "• Faster & smaller")
+}
+
+@Test func notesStopAtInstalledVersion() throws {
+    let link = try #require(URL(string: "https://example.org/notes.html"))
+    let html = "<html><h2>Version 2.1</h2><ul><li>Neu</li><li>Behoben seit 2.0</li></ul><h2>Version 2.0</h2><p>Alt</p></html>"
+    let notes = try #require(SparkleSource.page(html, link: link, installed: "2.0.0"))
+    #expect(notes.text.contains("Alt"))   // Andere Schreibweise der Version: lieber zu viel zeigen
+    let cut = ReleaseNotes.cut("Version 2.1\n• Neu\nVersion 2.0\nAlt", at: "2.0")
+    #expect(cut == "Version 2.1\n• Neu")
+}
+
+@Test func longNotesAreTruncated() throws {
+    let notes = try #require(ReleaseNotes.make(String(repeating: "Eine Zeile\n", count: 400)))
+    #expect(notes.isTruncated && notes.text.count <= ReleaseNotes.limit && notes.text.hasSuffix("Eine Zeile"))
+    #expect(ReleaseNotes.make(" \n ") == nil)
+}
+
+@Test func storeNotesNeedMatchingVersion() {
+    let page = #"{"text":"Neu:\n\u2022 \"A\"","style":"overview","primarySubtitle":"Version 4.4.0","secondarySubtitle":"x"}"#
+    #expect(AppStoreSource.releaseNotes(inPage: page, version: "4.4.0") == "Neu:\n• \"A\"")
+    #expect(AppStoreSource.releaseNotes(inPage: page, version: "4.4.1") == nil)
+}
+
+@Test func ownNotesInOneLanguage() {
+    func release(_ tag: String, _ body: String, prerelease: Bool = false) -> GitHubSource.Notes { .init(tag_name: tag, body: body, prerelease: prerelease, draft: false) }
+    let releases = [release("v0.5", "Beta", prerelease: true), release("v0.4", "## Neu\r\n- **A**\r\n\r\n---\r\n\r\n## New\r\n- [B](https://x.y)"), release("v0.3", "alt")]
+    #expect(GitHubSource.releaseNotes(releases, installed: "0.3", language: .de, isOwn: true) == "Neu\n• A")
+    #expect(GitHubSource.releaseNotes(releases, installed: "0.3", language: .en, isOwn: true) == "New\n• B")
+}
+
+@Test func ownAppHasFixedSource() {
+    guard case .github(let repo) = SourceList.bundled[app("0.3.0", id: AppInventory.ownID)] else { Issue.record("keine Quelle"); return }
+    #expect(repo == "Diavolezza/Appmeister")
+    let finding = Finding(source: .github, confidence: .high, latest: "0.4", isNewer: true, link: "https://github.com/\(repo)/releases/tag/v0.4")
+    #expect(ReleaseNotes.isAvailable(for: AppReport(app: app("0.3.0"), findings: [finding])))
+    #expect(!ReleaseNotes.isAvailable(for: AppReport(app: app("0.3.0"), findings: [Finding(source: .caskCatalog, confidence: .high, latest: "2", isNewer: true)])))
+}

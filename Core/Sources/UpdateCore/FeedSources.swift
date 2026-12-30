@@ -12,15 +12,24 @@ enum SparkleSource {
     }
 
     static func evaluate(_ items: [AppcastItem], app: InstalledApp) -> Finding? {
-        // Einträge mit Kanal sind Vorabversionen und werden nur auf Wunsch angeboten.
-        let usable = items.filter {
-            $0.channel == nil && $0.isForMac && SystemVersion.satisfies($0.minimumSystem ?? "0")
-        }
-        let versioned = usable.compactMap { item in AppVersion(item.build ?? item.version ?? "").map { (item, $0) } }
-        guard let (item, latest) = versioned.max(by: { $0.1 < $1.1 }) else { return nil }
-        let installed = (item.build != nil ? app.build : app.version) ?? app.version ?? ""
-        guard let current = AppVersion(installed) else { return nil }
+        guard let (item, latest) = versions(items).max(by: { $0.1 < $1.1 }), let current = installed(app, comparedTo: item) else { return nil }
         return Finding(source: .sparkle, confidence: .high, latest: item.version ?? item.build, isNewer: latest > current)
+    }
+
+    /// Alle neueren Versionen, die neueste zuerst
+    static func newer(_ items: [AppcastItem], app: InstalledApp) -> [AppcastItem] {
+        versions(items).filter { item, version in installed(app, comparedTo: item).map { version > $0 } ?? false }
+            .sorted { $0.1 > $1.1 }.map(\.0)
+    }
+
+    private static func versions(_ items: [AppcastItem]) -> [(AppcastItem, AppVersion)] {
+        // Einträge mit Kanal sind Vorabversionen und werden nur auf Wunsch angeboten.
+        items.filter { $0.channel == nil && $0.isForMac && SystemVersion.satisfies($0.minimumSystem ?? "0") }
+            .compactMap { item in AppVersion(item.build ?? item.version ?? "").map { (item, $0) } }
+    }
+
+    private static func installed(_ app: InstalledApp, comparedTo item: AppcastItem) -> AppVersion? {
+        AppVersion((item.build != nil ? app.build : app.version) ?? app.version ?? "")
     }
 }
 
@@ -30,12 +39,20 @@ struct AppcastItem: Equatable {
     var channel: String?
     var minimumSystem: String?
     var isForMac = true
+    /// Angaben zur Version nach Sprache, ohne Sprachangabe unter "". Text oder HTML, manchmal auch nur eine Adresse
+    var notes: [String: String] = [:]
+    var notesLinks: [String: String] = [:]
+
+    static func pick(_ texts: [String: String], _ language: Language) -> String? {
+        texts[language.rawValue] ?? texts[""] ?? texts["en"] ?? texts.values.first
+    }
 }
 
 final class AppcastParser: NSObject, XMLParserDelegate {
     private var items: [AppcastItem] = []
     private var item: AppcastItem?
     private var text = ""
+    private var language = ""
 
     static func parse(_ data: Data) -> [AppcastItem] {
         let delegate = AppcastParser()
@@ -48,6 +65,7 @@ final class AppcastParser: NSObject, XMLParserDelegate {
     func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?,
                 attributes: [String: String] = [:]) {
         text = ""
+        language = attributes["xml:lang"].map { String($0.prefix(2)).lowercased() } ?? ""
         if name == "item" { item = AppcastItem() }
         if name == "enclosure" {
             if let value = attributes["sparkle:version"] { item?.build = value }
@@ -57,6 +75,7 @@ final class AppcastParser: NSObject, XMLParserDelegate {
     }
 
     func parser(_ parser: XMLParser, foundCharacters string: String) { text += string }
+    func parser(_ parser: XMLParser, foundCDATA block: Data) { text += String(decoding: block, as: UTF8.self) }
 
     func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -65,6 +84,8 @@ final class AppcastParser: NSObject, XMLParserDelegate {
         case "sparkle:shortVersionString" where !value.isEmpty: item?.version = value
         case "sparkle:channel" where !value.isEmpty: item?.channel = value
         case "sparkle:minimumSystemVersion" where !value.isEmpty: item?.minimumSystem = value
+        case "description" where !value.isEmpty: item?.notes[language] = value
+        case "sparkle:releaseNotesLink" where !value.isEmpty: item?.notesLinks[language] = value
         case "item":
             if let item { items.append(item) }
             item = nil

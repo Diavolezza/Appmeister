@@ -31,6 +31,8 @@ Homebrew lädt Casks aus fremden Taps erst nach einer Freigabe, daher die Zeile 
 - Ein Knopf öffnet die Update-Seite im App Store, dort lassen sich alle Store-Apps auf einmal aktualisieren
 - Aktualisierte Apps verschwinden ohne neuen Scan aus der Liste
 - Ein orangener Punkt in der Seitenleiste markiert Listen mit offenen Updates
+- „Was ist neu?“ beim Aufklappen eines Updates, sofern App Store, Sparkle oder GitHub Angaben dazu haben
+- Neue Versionen von Appmeister erscheinen in derselben Liste. Der Knopf öffnet die Seite zum Herunterladen
 - Statistik der aktualisierten Apps und Homebrew-Pakete nach Woche, Monat, Jahr und insgesamt
 - Oberfläche auf Deutsch und Englisch, umschaltbar in den Einstellungen
 
@@ -64,7 +66,7 @@ Die erste Klammer in `pattern` enthält die Version. `confidence` (`high`, `medi
 
 ### Datenverkehr
 
-- Die Quellenliste (gut 1 KB) wird höchstens einmal am Tag abgefragt, der Homebrew-Katalog (gut 2 MB) höchstens einmal in der Stunde bei einem Scan. Beide werden nur geladen, wenn sie sich geändert haben.
+- Die Quellenliste (gut 1 KB) wird höchstens einmal am Tag abgefragt, der Homebrew-Katalog (gut 2 MB) höchstens einmal in der Stunde bei einem Scan. Beide werden nur geladen, wenn sie sich geändert haben. Die Angaben unter „Was ist neu?“ werden erst beim Aufklappen geladen.
 - Zwischen den Scans werden nur Apps geprüft, deren Version sich geändert hat. Änderungen im Programme-Ordner meldet macOS.
 - Appmeister hat keinen eigenen Server und überträgt keine Liste der installierten Apps. Apple und die Hersteller bekommen Anfragen zu den einzelnen Apps.
 

@@ -177,7 +177,7 @@ struct AppRow: View {
                     Image(systemName: "chevron.right").rotationEffect(.degrees(expanded ? 90 : 0)).frame(width: 14)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(expanded ? t("Quellen ausblenden", "Hide sources") : t("Quellen anzeigen", "Show sources"))
+                .accessibilityLabel(expanded ? t("Einzelheiten ausblenden", "Hide details") : t("Einzelheiten anzeigen", "Show details"))
                 Image(nsImage: NSWorkspace.shared.icon(forFile: report.app.path)).resizable().frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(report.app.name).fontWeight(.medium)
@@ -199,6 +199,10 @@ struct AppRow: View {
                 }
                 if let cask = model.cask(for: report) {
                     UpgradeButton(item: cask)
+                } else if model.isSelf(report) {
+                    if report.decisive?.isNewer == true {
+                        Button(t("Herunterladen", "Download")) { model.openWebsite(report) }.help(t("Seite mit der neuen Version auf GitHub öffnen", "Open the page with the new version on GitHub"))
+                    }
                 } else {
                     Button(report.decisive?.source == .appStore ? "App Store" : t("Öffnen", "Open")) { model.open(report) }
                         .help(report.decisive?.source == .appStore ? t("Im App Store zeigen", "Show in the App Store") : t("App starten und dort aktualisieren", "Launch the app and update it there"))
@@ -208,7 +212,10 @@ struct AppRow: View {
                     .menuIndicator(.hidden).fixedSize().accessibilityLabel(t("Weitere Aktionen", "More actions"))
             }
             if let cask = model.cask(for: report) { UpgradeError(item: cask).padding(.leading, 66) }
-            if expanded, !model.isExcluded(report) { SourceList(report: report).padding(.leading, 66) }
+            if expanded, !model.isExcluded(report) {
+                if ReleaseNotes.isAvailable(for: report) { NotesView(report: report).padding(.leading, 66) }
+                SourceList(report: report).padding(.leading, 66)
+            }
         }
         .padding(.vertical, 3)
         .contextMenu { actions }
@@ -270,6 +277,40 @@ struct SourceLabel: View {
     }
 }
 
+/// Der Text wird erst beim Aufklappen geladen.
+struct NotesView: View {
+    @Environment(AppModel.self) private var model
+    let report: AppReport
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(t("Was ist neu?", "What’s new?")).fontWeight(.medium)
+            switch model.notes[model.notesKey(report)] {
+            case nil, .loading:
+                ProgressView().controlSize(.small)
+            case .loaded(let notes):
+                if notes.text.isEmpty, let link = notes.link {
+                    Link(t("Angaben auf der Webseite öffnen", "Open details on the website"), destination: link)
+                } else {
+                    Text(verbatim: notes.text).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                }
+                if notes.isTruncated, let link = notes.link {
+                    Link(t("Vollständigen Text öffnen", "Open full text"), destination: link)
+                } else if notes.isTruncated {
+                    Text(verbatim: "…")
+                }
+            case .some(.none):
+                Text(t("Der Hersteller macht dazu keine Angaben.", "The vendor provides no details.")).foregroundStyle(.secondary)
+            case .failed:
+                Text(t("Die Angaben waren nicht abrufbar.", "The details could not be retrieved.")).foregroundStyle(.secondary)
+            }
+        }
+        .font(.callout)
+        .frame(maxWidth: 640, alignment: .leading)
+        .task(id: model.notesKey(report)) { await model.loadNotes(report) }
+    }
+}
+
 struct SourceList: View {
     let report: AppReport
     var body: some View {
@@ -295,6 +336,14 @@ struct UpgradeButton: View {
     let item: BrewItem
 
     var body: some View {
+        // Homebrew beendet die App vor dem Tausch. Für Appmeister selbst muss der Befehl deshalb im Terminal laufen.
+        if item.isSelf {
+            Button(t("Befehl kopieren", "Copy Command")) { item.copyCommand() }
+                .help(t("Bitte im Terminal ausführen: \(item.command)", "Please run in Terminal: \(item.command)"))
+        } else { upgrade }
+    }
+
+    @ViewBuilder private var upgrade: some View {
         switch model.upgrades[item.id] {
         case .waiting: Text(t("Wartet", "Waiting")).foregroundStyle(.secondary)
         case .running:
@@ -320,6 +369,7 @@ struct UpgradeError: View {
 }
 
 extension BrewItem {
+    var isSelf: Bool { isCask && token == "appmeister" }
     var command: String { "brew upgrade " + (isCask ? "--cask " : "") + name }
 
     func copyCommand() {

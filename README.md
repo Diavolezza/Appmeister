@@ -31,6 +31,8 @@ Homebrew loads casks from third-party taps only after you trust them, hence the 
 - A button opens the updates page in the App Store, where you can update all store apps at once
 - Updated apps disappear from the list without a new scan
 - An orange dot in the sidebar marks lists with open updates
+- “What’s new?” when expanding an update, if the App Store, Sparkle or GitHub provides details
+- New versions of Appmeister appear in the same list. The button opens the download page
 - Statistics of updated apps and Homebrew packages by week, month, year and in total
 - German and English interface, selectable in Settings
 
@@ -64,7 +66,7 @@ The first group in `pattern` contains the version. `confidence` (`high`, `medium
 
 ### Network traffic
 
-- The source list (just over 1 KB) is requested at most once a day, the Homebrew catalog (just over 2 MB) at most once an hour during a scan. Both are downloaded only if they have changed.
+- The source list (just over 1 KB) is requested at most once a day, the Homebrew catalog (just over 2 MB) at most once an hour during a scan. Both are downloaded only if they have changed. The details under “What’s new?” are loaded only when you expand a row.
 - Between scans, the app only checks apps whose version has changed. macOS reports changes in the Applications folder.
 - Appmeister has no server of its own and does not transmit a list of installed apps. Apple and the vendors receive requests for individual apps.
 

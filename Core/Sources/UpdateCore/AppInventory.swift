@@ -6,8 +6,11 @@ public enum AppInventory {
         "com.adobe.distiller", "com.adobe.CCXProcess", "com.adobe.accmac",
         "com.adobe.cc.Adobe-Creative-Cloud-Diagnostics", "com.logi.pluginservice",
         "com.anthropic.claude-code-url-handler", "org.python.PythonLauncher",
-        "de.wanner-it.osxappupdater",   // diese App selbst
     ]
+
+    /// Diese App selbst. Ihre Quelle steht fest im Programm, damit sie auch bei einer älteren Quellenliste bekannt ist.
+    public static let ownID = "de.wanner-it.osxappupdater"
+    static let ownRepository = "Diavolezza/Appmeister"
 
     public static func scan(roots: [String] = ["/Applications", NSHomeDirectory() + "/Applications"],
                             brewPrefixes: [String] = ["/opt/homebrew", "/usr/local"]) -> [InstalledApp] {

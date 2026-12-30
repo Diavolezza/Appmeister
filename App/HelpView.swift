@@ -62,8 +62,8 @@ struct HelpView: View {
         Topic(title: LocalText("Quelle und Verlässlichkeit", "Source and reliability"), symbol: "checkmark.seal", lines: [
             LocalText("Neben der Version steht die Quelle, zum Beispiel App Store, Hersteller oder Homebrew-Katalog. Ohne Zusatz ist die Angabe sicher, sonst steht „wahrscheinlich“ oder „unsicher“ dabei.",
                       "The source is shown next to the version, for example App Store, Vendor or Homebrew catalog. Without an addition the information is certain, otherwise it says “likely” or “uncertain”."),
-            LocalText("Der Pfeil links in der Zeile zeigt die Angaben aller Quellen.",
-                      "The arrow on the left of a row shows the information from all sources."),
+            LocalText("Der Pfeil links in der Zeile zeigt die Angaben aller Quellen. Bei einem Update steht dort auch, was neu ist, sofern der Hersteller es angibt.",
+                      "The arrow on the left of a row shows the information from all sources. For an update it also shows what’s new, if the vendor says so."),
         ]),
         Topic(title: LocalText("Versionen und Apps ausnehmen", "Excluding versions and apps"), symbol: "eye.slash", lines: [
             LocalText("**Version überspringen:** Die App verschwindet aus den Updates, bis eine andere Version gemeldet wird.",

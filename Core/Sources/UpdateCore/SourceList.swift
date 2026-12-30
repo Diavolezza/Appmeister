@@ -17,7 +17,9 @@ struct SourceList: Sendable {
     /// Kennung der App -> Quelle
     let apps: [String: Entry]
 
-    subscript(_ app: InstalledApp) -> Entry? { apps[app.bundleID] }
+    subscript(_ app: InstalledApp) -> Entry? {
+        app.bundleID == AppInventory.ownID ? .github(AppInventory.ownRepository) : apps[app.bundleID]
+    }
 
     static let file = Bundle.module.url(forResource: "sources", withExtension: "json")
     /// Die mitgelieferte Liste, falls GitHub nicht erreichbar ist

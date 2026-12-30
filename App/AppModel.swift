@@ -197,7 +197,7 @@ final class AppModel {
 
     /// Alles, was unter „Updates“ steht und sich mit Homebrew aktualisieren lässt
     var upgradable: [BrewItem] {
-        (reports(.updates).compactMap(cask) + brewItems).filter { !$0.pinned }
+        (reports(.updates).compactMap(cask) + brewItems).filter { !$0.pinned && !$0.isSelf }
     }
 
     var isUpgrading: Bool { upgrades.values.contains { $0 == .running || $0 == .waiting } }
@@ -237,7 +237,7 @@ final class AppModel {
 
     private func runningApp(of item: BrewItem) -> String? {
         guard item.isCask else { return nil }
-        if item.token == "appmeister" { return "Appmeister" }
+        if item.isSelf { return "Appmeister" }
         let paths = Set((result?.apps ?? []).filter { $0.app.caskToken == item.token }.map(\.app.path))
         return NSWorkspace.shared.runningApplications.first { paths.contains($0.bundleURL?.path ?? "") }?.localizedName
     }
@@ -322,7 +322,30 @@ final class AppModel {
 
     // MARK: Aktionen
 
+    func isSelf(_ report: AppReport) -> Bool { report.app.bundleID == AppInventory.ownID }
+
+    /// Angaben zu neuen Versionen, geladen beim ersten Aufklappen. Der Schlüssel enthält die Version.
+    private(set) var notes: [String: Notes] = [:]
+    enum Notes { case loading, loaded(ReleaseNotes), none, failed }
+
+    func notesKey(_ report: AppReport) -> String { "\(report.id)|\(report.app.versionKey)|\(report.headline?.latest ?? "")|\(Localization.shared.language)" }
+
+    func loadNotes(_ report: AppReport) async {
+        let key = notesKey(report)
+        switch notes[key] {
+        case nil, .failed: break
+        default: return
+        }
+        notes[key] = .loading
+        do {
+            notes[key] = try await ReleaseNotes.load(for: report, language: Localization.shared.language).map(Notes.loaded) ?? Notes.none
+        } catch {
+            notes[key] = .failed
+        }
+    }
+
     func open(_ report: AppReport) {
+        if isSelf(report) { return openWebsite(report) }   // Die App läuft schon, geladen wird die neue Version von GitHub.
         if report.decisive?.source == .appStore, let link = report.decisive?.link, let url = URL(string: link) {
             NSWorkspace.shared.open(url)
         } else {

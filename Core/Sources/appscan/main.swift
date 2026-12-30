@@ -2,7 +2,20 @@ import Foundation
 import UpdateCore
 
 // Gibt einen Scan im Terminal aus, zum Prüfen der Erkennung ohne Oberfläche.
+// „appscan notes“ zeigt für jede App die Angaben des Herstellers zur neuesten Version.
 let result = await Scanner(country: "de").scan()
+if CommandLine.arguments.contains("notes") {
+    for var report in result.apps {
+        report.app.version = "0.1"; report.app.build = "0"
+        for index in report.findings.indices { report.findings[index].isNewer = true }
+        guard ReleaseNotes.isAvailable(for: report) else { continue }
+        do {
+            let notes = try await ReleaseNotes.load(for: report, language: .de, country: "de")
+            print("=== \(report.app.name) \(notes?.isTruncated == true ? "gekürzt" : "") \(notes?.link?.absoluteString ?? "")\n\(notes?.text ?? "keine Angaben")")
+        } catch { print("=== \(report.app.name) FEHLER \(error)") }
+    }
+    exit(0)
+}
 func pad(_ s: String, _ n: Int) -> String { s.padding(toLength: n, withPad: " ", startingAt: 0) }
 for report in result.apps.sorted(by: { $0.status.rawValue < $1.status.rawValue }) {
     let sources = report.findings.map {
