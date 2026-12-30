@@ -88,7 +88,7 @@ struct MainView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if reports.isEmpty && brew.isEmpty && possible.isEmpty {
+        if reports.isEmpty && brew.isEmpty && possible.isEmpty && (filter != .homebrew || adoptable.isEmpty) {
             if model.result == nil {
                 ContentUnavailableView(t("Der erste Scan läuft", "First scan in progress"), systemImage: "arrow.clockwise")
             } else if !search.isEmpty {
@@ -141,6 +141,8 @@ struct SidebarRow: View {
 }
 
 extension MainView {
+    private var adoptable: [AppReport] { found(model.adoptable) }
+
     private var brewList: some View {
         List {
             let outdated = brew.filter(\.isOutdated)
@@ -149,6 +151,15 @@ extension MainView {
                     Label(t("Alle Pakete sind aktuell", "All packages are up to date"), systemImage: "checkmark.circle").foregroundStyle(.secondary)
                 }
                 ForEach(outdated) { BrewRow(item: $0) }
+            }
+            if !adoptable.isEmpty {
+                Section {
+                    ForEach(adoptable) { AppRow(report: $0, offersAdoption: true) }
+                    Text(t("Diese Apps gibt es in derselben Version bei Homebrew, und sie aktualisieren sich nicht selbst. Nach der Übergabe lassen sie sich hier per Knopf aktualisieren.", "Homebrew offers these apps in the same version, and they do not update themselves. After the handover, you can upgrade them here with a button."))
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                } header: {
+                    Text(t("Übergabe an Homebrew möglich (\(adoptable.count))", "Can be handed over to Homebrew (\(adoptable.count))"))
+                }
             }
             ForEach([true, false], id: \.self) { isCask in
                 let items = brew.filter { $0.isCask == isCask && !$0.isOutdated }
@@ -168,6 +179,7 @@ extension MainView {
 struct AppRow: View {
     @Environment(AppModel.self) private var model
     let report: AppReport
+    var offersAdoption = false
     @State private var expanded = false
     @State private var asksToAdopt = false
 
@@ -201,6 +213,8 @@ struct AppRow: View {
                 if model.adoptions[report.id] == .running {
                     ProgressView().controlSize(.small)
                     Text(t("Wird übergeben", "Handing over")).foregroundStyle(.secondary)
+                } else if offersAdoption {
+                    Button(t("Übergeben …", "Hand Over …")) { asksToAdopt = true }
                 } else if let cask = model.cask(for: report) {
                     UpgradeButton(item: cask)
                 } else if model.isSelf(report) {

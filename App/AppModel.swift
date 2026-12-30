@@ -325,11 +325,14 @@ final class AppModel {
         Filter.allCases.filter { filter in
             switch filter {
             case .uncheckable: !reports(filter).isEmpty
-            case .homebrew: !brewInstalled.isEmpty
+            case .homebrew: !brewInstalled.isEmpty || !adoptable.isEmpty
             default: true
             }
         }
     }
+
+    /// Apps, die sich an Homebrew übergeben lassen
+    var adoptable: [AppReport] { (result?.apps ?? []).filter { $0.adoptableCask != nil && !isExcluded($0) } }
 
     var brewInstalled: [BrewItem] { result?.brewInstalled ?? [] }
 
