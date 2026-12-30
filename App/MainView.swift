@@ -448,8 +448,9 @@ struct BrewRow: View {
             }
             Spacer()
             Text(item.isCask ? "Cask" : t("Formel", "Formula")).font(.caption).foregroundStyle(.secondary)
-            Button(t("Befehl kopieren", "Copy Command"), systemImage: "doc.on.doc") { item.copyCommand() }
-            .labelStyle(.iconOnly).help(item.command)
+            // Der Text gibt die Höhe der anderen Knöpfe vor, das Symbol allein wäre höher.
+            Button { item.copyCommand() } label: { Text(verbatim: "M").hidden().overlay { Image(systemName: "doc.on.doc").imageScale(.small) } }
+                .help(item.command).accessibilityLabel(t("Befehl kopieren", "Copy Command"))
             if !item.pinned { UpgradeButton(item: item) }
         }
         .padding(.vertical, 3)
