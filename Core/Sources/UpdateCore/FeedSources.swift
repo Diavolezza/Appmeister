@@ -94,7 +94,7 @@ final class AppcastParser: NSObject, XMLParserDelegate {
         if name == "enclosure" {
             if let value = attributes["sparkle:version"] { item?.build = value }
             if let value = attributes["sparkle:shortVersionString"] { item?.version = value }
-            if let os = attributes["sparkle:os"], os != "macos" { item?.isForMac = false }
+            if let os = attributes["sparkle:os"]?.lowercased(), !["macos", "mac", "osx"].contains(os) { item?.isForMac = false }
         }
     }
 

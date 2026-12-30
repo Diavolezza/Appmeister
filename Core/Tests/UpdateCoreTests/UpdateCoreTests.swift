@@ -365,12 +365,12 @@ private func scan(_ apps: [InstalledApp], _ brew: [BrewItem]? = []) -> ScanResul
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: folder) }
     var tags: [String?] = []
-    func fetch(maxAge: TimeInterval, code: Int, body: String = "") async throws -> String {
+    func fetch(maxAge: TimeInterval, code: Int, body: String = "", isPage: Bool = false) async throws -> String {
         let data = try await Web.cached("https://a.de/x", file: "x", maxAge: maxAge, folder: folder) { request in
             tags.append(request.value(forHTTPHeaderField: "If-None-Match"))
-            return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: nil, headerFields: ["ETag": "t-\(body)"])!)
+            return (Data((isPage ? "<html>" : "[\"\(body)\"]").utf8), HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: nil, headerFields: ["ETag": "t-\(body)"])!)
         }
-        return String(decoding: data, as: UTF8.self)
+        return String(decoding: data, as: UTF8.self).filter(\.isLetter)
     }
     #expect(try await fetch(maxAge: 60, code: 200, body: "eins") == "eins")
     #expect(try await fetch(maxAge: 60, code: 200, body: "zwei") == "eins")   // jung genug, keine Anfrage
@@ -379,6 +379,9 @@ private func scan(_ apps: [InstalledApp], _ brew: [BrewItem]? = []) -> ScanResul
     #expect(try await fetch(maxAge: 0, code: 200, body: "zwei") == "zwei")
     #expect(tags == [nil, "t-eins", "t-eins"])
     await #expect(throws: SourceError.self) { try await fetch(maxAge: 0, code: 500) }
+    #expect(try await fetch(maxAge: 60, code: 500) == "zwei")
+    // Eine Fehlerseite mit Antwort 200 ersetzt die Kopie nicht.
+    #expect(try await fetch(maxAge: 0, code: 200, isPage: true) == "zwei")
     #expect(try await fetch(maxAge: 60, code: 500) == "zwei")
 }
 
@@ -512,4 +515,28 @@ func preReleaseStaysInItsChannel(version: String, build: String, latest: String,
     #expect(AppReport(app: app("1"), findings: [catalog]).doubt == nil)
     #expect(AppReport(app: app("2"), findings: [older]).doubt == "älter")
     #expect(AppReport(app: app("2"), findings: [older, vendor]).doubt == nil)
+}
+
+@Test func unreadableEntriesDoNotAffectOthers() throws {
+    let brew = #"Hinweis\n{"formulae":[{"name":"a"},{"name":"jq","installed_versions":["1"],"current_version":"2","neu":1}]}"#
+    #expect(try Homebrew.parse(Data(brew.replacing("\\n", with: "\n").utf8)).map(\.name) == ["jq"])
+    #expect(throws: SourceError.self) { try Homebrew.parse(Data("{}".utf8)) }
+
+    let casks = #"[7, {"token":"x"}, {"token":"hex","version":"2.0","name":"Hex","artifacts":["neu",{"app":["Hex.app"],"uninstall":{"quit":"de.hex"}}]}]"#
+    let hex = InstalledApp(path: "/Applications/Hex.app", name: "Hex", bundleID: "de.hex", version: "1.0", build: "1")
+    #expect(try CaskCatalog(json: Data(casks.utf8)).match(hex)?.confidence == .medium)
+}
+
+@Test func feedSystemNamesAreReadLeniently() {
+    func isForMac(_ os: String) -> Bool? {
+        AppcastParser.parse(Data("<rss xmlns:sparkle='s'><item><enclosure sparkle:version='2' sparkle:os='\(os)'/></item></rss>".utf8)).first?.isForMac
+    }
+    #expect(isForMac("macOS") == true)
+    #expect(isForMac("osx") == true)
+    #expect(isForMac("windows") == false)
+}
+
+@Test func identifiersAreEscapedInAddresses() {
+    #expect(AppStoreSource.escaped("de.wanner-it.app_1") == "de.wanner-it.app_1")
+    #expect(AppStoreSource.escaped("a b&c=ü") == "a%20b%26c%3D%C3%BC")
 }

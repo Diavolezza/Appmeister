@@ -43,12 +43,26 @@ enum Web {
             return copy
         }
         try check(response, url)
+        // Fehlerseiten kommen manchmal mit Antwort 200. Sie dürfen die brauchbare Kopie nicht ersetzen.
+        guard looksLikeJSON(data) else {
+            if let copy { return copy }
+            throw SourceError("Unlesbare Antwort von \(url.host() ?? "")", "Unreadable response from \(url.host() ?? "")")
+        }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: tag)   // Die Kennung darf nie zu einer anderen Kopie gehören.
         if (try? data.write(to: file, options: .atomic)) != nil {
             try? response.value(forHTTPHeaderField: "ETag")?.write(to: tag, atomically: true, encoding: .utf8)
         }
         return data
+    }
+
+    /// Prüft nur Anfang und Ende, denn der Katalog ist groß. Eine abgebrochene Übertragung fällt damit ebenfalls auf.
+    static func looksLikeJSON(_ data: Data) -> Bool {
+        let space = Set(" \t\r\n".utf8)
+        return switch (data.first { !space.contains($0) }, data.last { !space.contains($0) }) {
+        case (UInt8(ascii: "["), UInt8(ascii: "]")), (UInt8(ascii: "{"), UInt8(ascii: "}")): true
+        default: false
+        }
     }
 
     static func load(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {

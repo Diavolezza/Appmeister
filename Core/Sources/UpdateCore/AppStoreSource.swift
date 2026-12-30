@@ -26,7 +26,7 @@ struct AppStoreSource {
                 guard let entry = try await lookup("id=\(itemID)") else { throw SourceError("Nicht mehr im App Store", "No longer in the App Store") }
                 return finding(app, entry: entry, latest: entry.version)
             }
-            if let entry = try await lookup("bundleId=\(app.bundleID)&entity=macSoftware") {
+            if let entry = try await lookup("bundleId=\(Self.escaped(app.bundleID))&entity=macSoftware") {
                 // Bei Apps für iPhone und Mac liefert die Abfrage den Stand fürs iPhone. Die Store-Seite hat den für den Mac.
                 let page = try? await macVersionFromPage(entry.trackId)
                 if entry.kind != "mac-software", page == nil {
@@ -65,6 +65,11 @@ struct AppStoreSource {
             result.note = LocalText("Version \(latest) braucht macOS \(minimum)", "Version \(latest) requires macOS \(minimum)")
         }
         return result
+    }
+
+    /// Kennungen stammen aus fremden Apps und können Zeichen enthalten, die in einer Adresse eine Bedeutung haben.
+    static func escaped(_ id: String) -> String {
+        id.addingPercentEncoding(withAllowedCharacters: .alphanumerics.intersection(.init(charactersIn: "\0"..."\u{7F}")).union(.init(charactersIn: "-._"))) ?? id
     }
 
     private func lookup(_ query: String) async throws -> Entry? {

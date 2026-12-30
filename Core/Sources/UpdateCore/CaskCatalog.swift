@@ -26,10 +26,10 @@ struct CaskCatalog: Sendable {
     }
 
     init(json: Data) throws {
-        guard let list = try JSONSerialization.jsonObject(with: json) as? [[String: Any]] else {
+        guard let list = try JSONSerialization.jsonObject(with: json) as? [Any] else {
             throw SourceError("Cask-Katalog nicht lesbar", "Cask catalog not readable")
         }
-        entries = list.compactMap(Self.entry)
+        entries = Self.maps(list).compactMap(Self.entry)
         var index: [String: [Int]] = [:]
         for (i, entry) in entries.enumerated() {
             let keys = entry.names.union(entry.appNames).union(entry.uninstallIDs).union(entry.zapNames)
@@ -118,14 +118,14 @@ struct CaskCatalog: Sendable {
         let needs = raw["depends_on"] as? [String: Any] ?? [:]
         entry.needsOtherPackages = !strings(needs["cask"]).isEmpty || !strings(needs["formula"]).isEmpty
         entry.updatesItself = raw["auto_updates"] as? Bool == true
-        for name in raw["name"] as? [String] ?? [] { entry.names.insert(normalize(name)) }
-        for artifact in raw["artifacts"] as? [[String: Any]] ?? [] {
+        for name in strings(raw["name"]) { entry.names.insert(normalize(name)) }
+        for artifact in maps(raw["artifacts"]) {
             if let apps = artifact["app"] {
                 for text in strings(apps) + strings(artifact["target"]) where text.hasSuffix(".app") {
                     entry.appNames.insert((text as NSString).lastPathComponent.lowercased())
                 }
             }
-            for rule in artifact["uninstall"] as? [[String: Any]] ?? [] {
+            for rule in maps(artifact["uninstall"]) {
                 for key in ["quit", "signal", "pkgutil", "launchctl"] {
                     for text in strings(rule[key]) where text.contains(".") { entry.uninstallIDs.insert(text.lowercased()) }
                 }
@@ -133,7 +133,7 @@ struct CaskCatalog: Sendable {
                     entry.appNames.insert((text as NSString).lastPathComponent.lowercased())
                 }
             }
-            for rule in artifact["zap"] as? [[String: Any]] ?? [] {
+            for rule in maps(artifact["zap"]) {
                 for text in strings(rule["trash"]) + strings(rule["delete"]) {
                     var file = (text as NSString).lastPathComponent.lowercased()
                     for ending in ["*", ".sfl", ".plist", ".savedstate", ".binarycookies"] where file.hasSuffix(ending) {
@@ -144,6 +144,11 @@ struct CaskCatalog: Sendable {
             }
         }
         return entry
+    }
+
+    /// Einträge anderer Art werden übergangen, ein einzelner Eintrag darf auch ohne Liste stehen.
+    private static func maps(_ value: Any?) -> [[String: Any]] {
+        (value as? [Any])?.compactMap { $0 as? [String: Any] } ?? (value as? [String: Any]).map { [$0] } ?? []
     }
 
     private static func strings(_ value: Any?) -> [String] {

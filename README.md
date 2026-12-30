@@ -4,6 +4,8 @@
 
 Native macOS app that shows which of the apps in your Applications folder have updates. From the list you can launch the app in question or open the updates page in the App Store. Homebrew packages are upgraded by Appmeister itself at the click of a button.
 
+![Appmeister window with made-up sample apps, grouped into updates, Homebrew packages and possibly newer versions](docs/appmeister.png)
+
 ## Installation
 
 Download the ZIP file from [Releases](https://github.com/Diavolezza/Appmeister/releases/latest), unpack it and drag `Appmeister.app` into the Applications folder. The app is signed with a Developer ID and notarized by Apple. It requires macOS 15 or later.

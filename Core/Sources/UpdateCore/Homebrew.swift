@@ -94,12 +94,18 @@ public enum Homebrew {
             let current_version: String
             let pinned: Bool?
         }
-        struct Output: Decodable { let formulae: [Item]; let casks: [Item] }
+        // Ein unverständlicher Eintrag soll die übrigen nicht mitreißen.
+        struct Failable: Decodable {
+            let item: Item?
+            init(from decoder: Decoder) { item = try? Item(from: decoder) }
+        }
+        struct Output: Decodable { let formulae: [Failable]?; let casks: [Failable]? }
         // Vor dem JSON können Meldungen stehen, etwa zum Auffrischen des Index.
         guard let start = data.firstIndex(of: UInt8(ascii: "{")) else { throw SourceError("brew lieferte keine Daten", "brew returned no data") }
         let output = try JSONDecoder().decode(Output.self, from: data[start...])
-        func items(_ list: [Item], cask: Bool) -> [BrewItem] {
-            list.map {
+        guard output.formulae != nil || output.casks != nil else { throw SourceError("brew lieferte keine Daten", "brew returned no data") }
+        func items(_ list: [Failable]?, cask: Bool) -> [BrewItem] {
+            (list ?? []).compactMap(\.item).map {
                 BrewItem(name: $0.name, installed: $0.installed_versions.last ?? "", latest: $0.current_version,
                          isCask: cask, pinned: $0.pinned ?? false)
             }

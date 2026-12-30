@@ -4,6 +4,8 @@
 
 Native macOS-App, die für alle Apps im Programme-Ordner anzeigt, ob es ein Update gibt. Aus der Liste heraus lässt sich die jeweilige App starten oder die Update-Seite im App Store öffnen. Homebrew-Pakete aktualisiert Appmeister auf Knopfdruck selbst.
 
+![Fenster von Appmeister mit erfundenen Beispiel-Apps, gegliedert in Updates, Homebrew-Pakete und möglicherweise neuere Versionen](docs/appmeister.de.png)
+
 ## Installation
 
 Unter [Releases](https://github.com/Diavolezza/Appmeister/releases/latest) die ZIP-Datei laden, entpacken und `Appmeister.app` in den Programme-Ordner ziehen. Die App ist mit einer Developer ID signiert und von Apple beglaubigt. Voraussetzung ist macOS 15 oder neuer.
