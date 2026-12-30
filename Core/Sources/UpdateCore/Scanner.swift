@@ -16,13 +16,14 @@ public struct Scanner: Sendable {
 
         async let catalogTask = Result.capture { try await CaskCatalog.load() }
         async let brewTask = brewState()
+        async let sourceTask = SourceList.load()
         let catalogResult = await catalogTask, (brewResult, installedResult) = await brewTask
         if case .failure(let error) = catalogResult { warnings.append(LocalText("Cask-Katalog nicht erreichbar: \(error)", "Cask catalog not reachable: \(error.text.en)")) }
         if case .failure(let error) = brewResult { warnings.append(LocalText("Homebrew nicht abfragbar: \(error)", "Homebrew could not be queried: \(error.text.en)")) }
         await progress(0.3)
 
         let catalog = try? catalogResult.get()
-        let reports = await check(apps, known: apps, catalog: catalog, brew: brewResult, progress: progress)
+        let reports = await check(apps, known: apps, catalog: catalog, brew: brewResult, sources: await sourceTask, progress: progress)
         let packages = Self.packages(apps, outdated: brewResult, installed: installedResult)
         return ScanResult(date: .now, apps: reports, brew: packages?.brew ?? [], brewInstalled: packages?.installed, warnings: warnings,
                           isIncomplete: ScanResult.isIncomplete(reports, catalogLoaded: catalog != nil))
@@ -42,8 +43,9 @@ public struct Scanner: Sendable {
     /// Fragt die Quellen nur für diese Apps neu ab. `known` sind alle Apps des letzten Scans.
     public func recheck(_ apps: [InstalledApp], known: [InstalledApp]) async -> [AppReport] {
         async let catalogTask = Result.capture { try await CaskCatalog.load() }
+        async let sourceTask = SourceList.load()
         let brew = apps.contains { $0.caskToken != nil } ? await brewState().outdated : .success([])
-        return await check(apps, known: known, catalog: try? catalogTask.get(), brew: brew, progress: { _ in })
+        return await check(apps, known: known, catalog: try? catalogTask.get(), brew: brew, sources: await sourceTask, progress: { _ in })
     }
 
     /// Liefert die Fehlermeldung oder nil, wenn alles geklappt hat
@@ -78,24 +80,24 @@ public struct Scanner: Sendable {
     }
 
     private func check(_ apps: [InstalledApp], known: [InstalledApp], catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>,
-                       progress: @escaping @Sendable (Double) async -> Void) async -> [AppReport] {
+                       sources: SourceList, progress: @escaping @Sendable (Double) async -> Void) async -> [AppReport] {
         let installedIDs = Set(known.map(\.bundleID))
         let installedFiles = Set(known.map { ($0.path as NSString).lastPathComponent.lowercased() })
         return await withTaskGroup(of: AppReport.self) { group in
             var queue = apps.makeIterator()
-            for _ in 0..<8 { if let app = queue.next() { group.addTask { await check(app, installedIDs: installedIDs, installedFiles: installedFiles, catalog: catalog, brew: brew) } } }
+            for _ in 0..<8 { if let app = queue.next() { group.addTask { await check(app, installedIDs: installedIDs, installedFiles: installedFiles, catalog: catalog, brew: brew, sources: sources) } } }
             var reports: [AppReport] = []
             while let report = await group.next() {
                 reports.append(report)
                 await progress(0.3 + 0.7 * Double(reports.count) / Double(apps.count))
-                if let app = queue.next() { group.addTask { await check(app, installedIDs: installedIDs, installedFiles: installedFiles, catalog: catalog, brew: brew) } }
+                if let app = queue.next() { group.addTask { await check(app, installedIDs: installedIDs, installedFiles: installedFiles, catalog: catalog, brew: brew, sources: sources) } }
             }
             return reports.sorted { $0.app.name.localizedStandardCompare($1.app.name) == .orderedAscending }
         }
     }
 
     private func check(_ app: InstalledApp, installedIDs: Set<String>, installedFiles: Set<String>,
-                       catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>) async -> AppReport {
+                       catalog: CaskCatalog?, brew: Result<[BrewItem], SourceError>, sources: SourceList) async -> AppReport {
         guard !app.isSystem, !isExcluded(app) else { return AppReport(app: app, findings: []) }
         var findings: [Finding] = []
         let fromStore = app.hasStoreReceipt || app.iosItemID != nil
@@ -105,9 +107,8 @@ public struct Scanner: Sendable {
         if !fromStore {
             if let feed = app.feedURL { findings.append(await SparkleSource.check(app, feed: feed)) }
             if let config = app.electronConfig, let hit = await ElectronSource.check(app, config: config) { findings.append(hit) }
-            if let vendor = VendorSource.known[app.bundleID] { findings.append(await vendor.check(app)) }
+            if let entry = sources[app] { findings.append(await entry.check(app)) }
             if app.bundleID == FusionSource.bundleID { findings.append(await FusionSource.check(app)) }
-            if let repo = GitHubSource.known[app.bundleID] { findings.append(await GitHubSource.check(app, repo: repo)) }
         }
         if app.iosItemID == nil {
             if let catalog {

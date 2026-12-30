@@ -9,7 +9,7 @@ let package = Package(
         .executable(name: "appscan", targets: ["appscan"]),
     ],
     targets: [
-        .target(name: "UpdateCore"),
+        .target(name: "UpdateCore", resources: [.process("Resources")]),
         .executableTarget(name: "appscan", dependencies: ["UpdateCore"]),
         .testTarget(name: "UpdateCoreTests", dependencies: ["UpdateCore"]),
     ]

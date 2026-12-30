@@ -192,6 +192,11 @@ struct AppRow: View {
                     Button(t("Version überspringen", "Skip Version")) { model.toggleIgnore(report) }
                         .help(t("Ausblenden, bis eine andere Version gemeldet wird", "Hide until a different version is reported"))
                 }
+                if report.status == .uncheckable || report.status == .failed, !model.isExcluded(report) {
+                    Menu(t("Melden", "Report")) { SubmissionButtons(report: report) }
+                        .fixedSize()
+                        .help(t("App melden, damit sie künftig geprüft werden kann", "Report the app so that it can be checked in future"))
+                }
                 if let cask = model.cask(for: report) {
                     UpgradeButton(item: cask)
                 } else {
@@ -240,6 +245,18 @@ struct AppRow: View {
         case .uncheckable: return Text(t("\(installed), keine Update-Quelle bekannt", "\(installed), no update source known"))
         case .failed: return Text(t("\(installed), Abfrage fehlgeschlagen", "\(installed), check failed"))
         }
+    }
+}
+
+/// Übertragen wird erst etwas, wenn man das Formular oder die Mail selbst abschickt.
+struct SubmissionButtons: View {
+    let report: AppReport
+
+    var body: some View {
+        let submission = Submission(report, appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+                                    system: ProcessInfo.processInfo.operatingSystemVersionString.replacing("Version ", with: ""))
+        Button(t("Über GitHub (Konto nötig)", "On GitHub (account needed)")) { NSWorkspace.shared.open(submission.github) }
+        Button(t("Per Mail", "By Email")) { NSWorkspace.shared.open(submission.mail(Localization.shared.language)) }
     }
 }
 

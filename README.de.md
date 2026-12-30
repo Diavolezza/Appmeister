@@ -24,7 +24,7 @@ Homebrew lädt Casks aus fremden Taps erst nach einer Freigabe, daher die Zeile 
 - Symbol in der Menüleiste mit der Zahl der Updates, Mitteilung über neue Updates nach dem täglichen Scan
 - Zu jedem Treffer stehen die Quelle und die Verlässlichkeit (sicher, wahrscheinlich, unsicher)
 - Weichen die Quellen voneinander ab, zeigt ein Klick auf den Pfeil links alle Angaben
-- Apps ohne Update-Quelle erscheinen unter „Nicht prüfbar“. Der Eintrag fehlt, solange es keine solchen Apps gibt
+- Apps ohne Update-Quelle erscheinen unter „Nicht prüfbar“. Der Eintrag fehlt, solange es keine solchen Apps gibt. „Melden“ öffnet dort ein ausgefülltes GitHub-Formular oder eine Mail
 - Eine gemeldete Version lässt sich über das Menü „…“ überspringen, bis die nächste erscheint
 - Eine App lässt sich von der Prüfung ausnehmen, solange die installierte Version gleich bleibt
 - Veraltete Homebrew-Formeln und Casks einzeln oder alle auf einmal aktualisieren, dazu eine Liste aller installierten Pakete
@@ -44,9 +44,23 @@ Antworten mehrere Quellen, gilt die oberste.
 | Homebrew | App liegt im Caskroom, `brew outdated --greedy` | sicher |
 | Sparkle | `SUFeedURL`, ohne Betaversionen | sicher |
 | Electron | `app-update.yml` in der App | sicher |
-| GitHub | feste Zuordnung in `FeedSources.swift` | sicher |
-| Hersteller | Versionsangabe auf einer Webseite, je App in `VendorSource.swift` eingetragen | sicher oder wahrscheinlich |
+| GitHub | Eintrag in der Quellenliste | sicher |
+| Hersteller | Versionsangabe auf einer Webseite, je App ein Eintrag in der Quellenliste | sicher oder wahrscheinlich |
 | Homebrew-Katalog | Kennung und Name im öffentlichen Homebrew-Katalog, auch für Apps ohne Homebrew | wahrscheinlich oder unsicher |
+
+### Quellenliste
+
+Apps ohne eigene Update-Adresse stehen in [`sources.json`](Core/Sources/UpdateCore/Resources/sources.json). Appmeister lädt die Liste bei jedem Scan aus diesem Repository. Neue Einträge gelten deshalb ohne neue Programmversion. Ist GitHub nicht erreichbar, gilt die mitgelieferte Liste.
+
+Der Schlüssel ist die Kennung der App (`CFBundleIdentifier`). Es gibt drei Arten von Einträgen:
+
+```json
+"com.example.page": { "name": "Beispiel", "url": "https://example.com/download", "pattern": "Version ([0-9.]+)", "link": "https://example.com" },
+"com.example.feed": { "name": "Beispiel", "feed": "https://example.com/appcast.xml" },
+"com.example.repo": { "name": "Beispiel", "github": "owner/repo" }
+```
+
+Die erste Klammer in `pattern` enthält die Version. `confidence` (`high`, `medium`, `low`) und `note` (Texte für `de` und `en`) sind freiwillig. Alle Adressen brauchen `https`. Vorschläge sind als [Meldung](https://github.com/Diavolezza/Appmeister/issues/new?template=app.yml) oder Pull Request willkommen.
 
 ## Grenzen
 

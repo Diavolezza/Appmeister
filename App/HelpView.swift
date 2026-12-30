@@ -54,6 +54,8 @@ struct HelpView: View {
                       "**Statistics:** number of updates by week, month, year and in total. Updates run in the App Store or in the app itself are included. The date is that of the scan that detected the new version."),
             LocalText("**Nicht prüfbar:** Apps ohne bekannte Update-Quelle oder mit fehlgeschlagener Abfrage. Der Eintrag erscheint nur bei Bedarf.",
                       "**Can’t Check:** apps without a known update source or with a failed check. The entry appears only when needed."),
+            LocalText("**Melden:** Der Knopf bei nicht prüfbaren Apps öffnet ein ausgefülltes Formular auf GitHub oder eine vorbereitete Mail. Enthalten sind Name, Kennung und Version der App sowie die Versionen von Appmeister und macOS. Übertragen wird erst etwas, wenn du es selbst abschickst.",
+                      "**Report:** the button next to apps that can’t be checked opens a pre-filled form on GitHub or a prepared email. It contains the name, identifier and version of the app plus the versions of Appmeister and macOS. Nothing is sent until you submit it yourself."),
             LocalText("**Ausgenommen:** übersprungene Versionen und nicht geprüfte Apps.",
                       "**Excluded:** skipped versions and apps that are not checked."),
         ]),

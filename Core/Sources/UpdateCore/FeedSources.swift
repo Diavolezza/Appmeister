@@ -94,12 +94,6 @@ enum ElectronSource {
 }
 
 enum GitHubSource {
-    /// Apps ohne eigene Update-Adresse, deren Hersteller auf GitHub veröffentlicht
-    static let known = [
-        "com.archimatetool.editor": "archimatetool/archi.io",
-        "vn.evolus.pencil": "evolus/pencil",
-    ]
-
     private struct Release: Decodable { let tag_name: String; let html_url: String }
 
     static func check(_ app: InstalledApp, repo: String) async -> Finding {

@@ -6,6 +6,11 @@ private func app(_ version: String?, _ build: String? = nil, name: String = "Tes
     InstalledApp(path: "/Applications/\(name).app", name: name, bundleID: id, version: version, build: build)
 }
 
+private func vendor(_ id: String) -> VendorSource? {
+    guard case .vendor(let source) = SourceList.bundled.apps[id] else { return nil }
+    return source
+}
+
 @Test func versionsCompareNumerically() {
     #expect(AppVersion("1.10")! > AppVersion("1.9")!)
     #expect(AppVersion("1.2")! == AppVersion("1.2.0")!)
@@ -105,9 +110,9 @@ private let casks = """
 }
 
 @Test func vendorPatterns() throws {
-    let secSigner = try #require(VendorSource.known["de.seccommerce.SecSignerMacOS"])
+    let secSigner = try #require(vendor("de.seccommerce.SecSignerMacOS"))
     #expect(try secSigner.version(in: "<h3>SecSigner 8.4 für Mac OS X</h3>") == "8.4")
-    let silentKnight = try #require(VendorSource.known["co.eclecticlight.SilentKnight"])
+    let silentKnight = try #require(vendor("co.eclecticlight.SilentKnight"))
     let plist = "<string>SilentKnight2</string>\n<key>Version</key>\n<string>2.14</string> <string>SilentKnight3</string>\n<key>Version</key>\n<string>3.02</string>"
     #expect(try silentKnight.version(in: plist) == "2.14")
 }
@@ -143,13 +148,13 @@ private let casks = """
 }
 
 @Test func webexSlowChannel() throws {
-    let source = try #require(VendorSource.known["Cisco-Systems.Spark"])
+    let source = try #require(vendor("Cisco-Systems.Spark"))
     let html = "<h3>Dez</h3><p>today's releases</p><p>Mac—46.12.0.36362</p><h3>Nov</h3><p>VDI to the Slow Channel</p><p>VDI—46.10.0.36183</p><h3>Nov</h3><p>x</p><p>Mac—46.11.0.36194</p><h3>Okt</h3><p>46.10 Slow Channel</p><p>Mac—46.10.0.36157</p>"
     #expect(try source.version(in: html) == "46.10.0.36157")
 }
 
 @Test func adobeConfig() throws {
-    let source = try #require(VendorSource.known["com.adobe.acc.AdobeCreativeCloud"])
+    let source = try #require(vendor("com.adobe.acc.AdobeCreativeCloud"))
     let xml = #"<feature-entry id="ccd.fw.update.greenline.5.2" state="ENABLED"><data>{ "version": "9.2.1.441" }</data></feature-entry><feature-entry id="ccd.fw.update.greenline.latest" state="ENABLED"><data>{ "version": "6.11.1.1.9", "rules": {} }</data></feature-entry>"#
     #expect(try source.version(in: xml) == "6.11.1.1.9")
     #expect(AdobeVersion.creativeCloud(database: "/gibt/es/nicht.db") == nil)
@@ -177,7 +182,7 @@ private let casks = """
 }
 
 @Test func hueIntuitionUsesCurrentMacVersion() throws {
-    let source = try #require(VendorSource.known["com.bkl.HUE-Intuition"])
+    let source = try #require(vendor("com.bkl.HUE-Intuition"))
     let html = #"<a href="x/HUEIntuitionWIN.zip">HUE Intuition version 3.0.0.0 (Windows)</a><a href="x/HUEIntuitionMAC.zip">HUE Intuition version 2.0.0.4 (macOS)</a><a href="x/HUEIntuitionMAC-QT.zip">HUE Intuition version 9.7.1.9 (alt)</a>"#
     #expect(try source.version(in: html) == "2.0.0.4")
 }
@@ -310,4 +315,44 @@ private func scan(_ apps: [InstalledApp], _ brew: [BrewItem]? = []) -> ScanResul
     #expect(history.series(.weekOfYear, last: 2, until: today, calendar: calendar).map(\.count.apps) == [1, 2])
     let copy = try JSONDecoder().decode(UpdateHistory.self, from: JSONEncoder().encode(history))
     #expect(copy == history)
+}
+
+@Test func bundledSourcesAreValid() throws {
+    let url = try #require(SourceList.file)
+    let raw = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: [String: Any]])
+    // Fehlerhafte Einträge werden beim Laden übergangen, in der eigenen Liste darf es keine geben.
+    #expect(SourceList.bundled.apps.count == raw["apps"]?.count)
+    #expect(SourceList.bundled.apps.count >= 11)
+}
+
+@Test func sourceListSkipsBrokenEntries() throws {
+    let list = try SourceList(json: Data(#"""
+    {"apps": {
+      "gut": {"name": "A", "url": "https://a.de", "pattern": "v([0-9.]+)", "neu": 1},
+      "feed": {"feed": "https://a.de/appcast.xml"},
+      "repo": {"github": "a/b"},
+      "http": {"url": "http://a.de", "pattern": "v([0-9.]+)"},
+      "file": {"feed": "file:///etc/passwd"},
+      "muster": {"url": "https://a.de", "pattern": "v([0-9.+"},
+      "klammer": {"url": "https://a.de", "pattern": "v[0-9.]+"},
+      "pfad": {"github": "a/b/../c"},
+      "leer": {"name": "X"},
+      "typ": 5
+    }}
+    """#.utf8))
+    #expect(Set(list.apps.keys) == ["gut", "feed", "repo"])
+    #expect(throws: (any Error).self) { try SourceList(json: Data("404".utf8)) }
+}
+
+@Test func submissionLinks() throws {
+    var installed = app("1.2+3", "45", name: "Foo & Bär", id: "de.foo.bar")
+    installed.feedURL = "https://geheim.example/?key=1"
+    let submission = Submission(AppReport(app: installed, findings: []), appVersion: "0.3.0", system: "27.3.1")
+    let github = try #require(URLComponents(url: submission.github, resolvingAgainstBaseURL: false))
+    #expect(github.host == "github.com" && github.path == "/Diavolezza/Appmeister/issues/new")
+    #expect(github.queryItems?.first { $0.name == "app" }?.value == "Foo & Bär")
+    #expect(github.percentEncodedQuery?.contains("+") == false)
+    let mail = submission.mail(.de).absoluteString
+    #expect(mail.hasPrefix("mailto:dev@wanner-it.de?subject="))
+    #expect(mail.contains("de.foo.bar") && mail.contains("1.2%2B3") && !mail.contains("geheim"))
 }

@@ -24,7 +24,7 @@ Homebrew loads casks from third-party taps only after you trust them, hence the 
 - Menu bar icon with the number of updates, notification about new updates after the daily scan
 - Every result shows its source and reliability (certain, likely, uncertain)
 - If sources disagree, a click on the arrow on the left shows all of them
-- Apps without an update source appear under “Can’t Check”. The entry is hidden while there are none
+- Apps without an update source appear under “Can’t Check”. The entry is hidden while there are none. “Report” opens a pre-filled GitHub form or an email there
 - Skip a reported version until the next one appears
 - Exclude an app from checking as long as the installed version stays the same
 - Upgrade outdated Homebrew formulae and casks one by one or all at once, plus a list of all installed packages
@@ -44,9 +44,23 @@ If several sources answer, the topmost one counts.
 | Homebrew | App is in the Caskroom, `brew outdated --greedy` | certain |
 | Sparkle | `SUFeedURL`, without beta versions | certain |
 | Electron | `app-update.yml` in the app | certain |
-| GitHub | fixed mapping in `FeedSources.swift` | certain |
-| Vendor | version on a web page, listed per app in `VendorSource.swift` | certain or likely |
+| GitHub | entry in the source list | certain |
+| Vendor | version on a web page, one entry per app in the source list | certain or likely |
 | Homebrew catalog | identifier and name in the public Homebrew catalog, also for apps installed without Homebrew | likely or uncertain |
+
+### Source list
+
+Apps without an update address of their own are listed in [`sources.json`](Core/Sources/UpdateCore/Resources/sources.json). Appmeister loads the list from this repository on every scan, so new entries work without a new app version. If GitHub cannot be reached, the bundled list is used.
+
+The key is the identifier of the app (`CFBundleIdentifier`). There are three kinds of entries:
+
+```json
+"com.example.page": { "name": "Example", "url": "https://example.com/download", "pattern": "Version ([0-9.]+)", "link": "https://example.com" },
+"com.example.feed": { "name": "Example", "feed": "https://example.com/appcast.xml" },
+"com.example.repo": { "name": "Example", "github": "owner/repo" }
+```
+
+The first group in `pattern` contains the version. `confidence` (`high`, `medium`, `low`) and `note` (texts for `de` and `en`) are optional. All addresses must use `https`. Suggestions are welcome as a [report](https://github.com/Diavolezza/Appmeister/issues/new?template=app.yml) or pull request.
 
 ## Limits
 

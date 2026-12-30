@@ -1,0 +1,85 @@
+{
+  "apps": {
+    "com.archimatetool.editor": {
+      "name": "Archi",
+      "github": "archimatetool/archi.io"
+    },
+    "com.adobe.acc.AdobeCreativeCloud": {
+      "name": "Creative Cloud",
+      "url": "https://ffc-static-cdn.oobesaas.adobe.com/features/v3/macarm64/ccdConfig.xml",
+      "pattern": "ccd\\.fw\\.update\\.greenline\\.latest[^{]{0,80}\\{\\s*\"version\":\\s*\"([0-9.]+)",
+      "link": "https://helpx.adobe.com/creative-cloud/release-note/cc-release-notes.html"
+    },
+    "org.filezilla-project.filezilla": {
+      "name": "FileZilla",
+      "url": "https://repology.org/api/v1/project/filezilla",
+      "pattern": "\"version\":\\s*\"([0-9.]+)\"[^{}]*\"status\":\\s*\"newest\"",
+      "confidence": "medium",
+      "note": {
+        "de": "Angabe von Repology, einem Vergleich vieler Paketquellen",
+        "en": "Reported by Repology, a comparison of many package repositories"
+      },
+      "link": "https://filezilla-project.org/download.php?type=client"
+    },
+    "com.bkl.HUE-Intuition": {
+      "name": "HUE Intuition",
+      "url": "https://huehd.com/de/unterstutzung/faq-2/",
+      "pattern": "HUEIntuitionMAC\\.zip\"[^>]*>\\s*HUE Intuition version ([0-9.]+)",
+      "link": "https://huehd.com/de/unterstutzung/faq-2/#faq-4240"
+    },
+    "org.python.IDLE": {
+      "name": "IDLE",
+      "url": "https://endoflife.date/api/python/{major.minor}.json",
+      "pattern": "\"latest\":\\s*\"([0-9.]+)\"",
+      "note": {
+        "de": "Gehört zu Python und wird mit dem Python-Installer aktualisiert",
+        "en": "Part of Python, updated with the Python installer"
+      },
+      "link": "https://www.python.org/downloads/macos/"
+    },
+    "vn.evolus.pencil": {
+      "name": "Pencil",
+      "github": "evolus/pencil"
+    },
+    "de.seccommerce.SecSignerMacOS": {
+      "name": "SecSigner",
+      "url": "https://seccommerce.com/download-secsigner-secsign-id/",
+      "pattern": "SecSigner ([0-9.]+) für Mac ?OS ?X",
+      "link": "https://seccommerce.com/download-secsigner-secsign-id/"
+    },
+    "co.eclecticlight.SilentKnight": {
+      "name": "SilentKnight 2",
+      "url": "https://raw.githubusercontent.com/hoakleyelc/updates/master/eclecticapps.plist",
+      "pattern": "<string>SilentKnight2</string>\\s*<key>Version</key>\\s*<string>([0-9.]+)<",
+      "link": "https://eclecticlight.co/lockrattler-systhist/"
+    },
+    "co.eclecticlight.SilentKnight3": {
+      "name": "SilentKnight 3",
+      "url": "https://raw.githubusercontent.com/hoakleyelc/updates/master/eclecticapps.plist",
+      "pattern": "<string>SilentKnight3</string>\\s*<key>Version</key>\\s*<string>([0-9.]+)<",
+      "link": "https://eclecticlight.co/lockrattler-systhist/"
+    },
+    "Sonargraph": {
+      "name": "Sonargraph",
+      "url": "https://eclipse.hello2morrow.com/doc/standalone/content/index.html",
+      "pattern": "class=\"subtitle\">Version ([0-9.]+)<",
+      "confidence": "medium",
+      "note": {
+        "de": "Version des Handbuchs, der Download verlangt eine Anmeldung",
+        "en": "Version of the manual, the download requires a login"
+      },
+      "link": "https://www.hello2morrow.com/products/sonargraph"
+    },
+    "Cisco-Systems.Spark": {
+      "name": "Webex",
+      "url": "https://help.webex.com/en-us/article/mqkve8",
+      "pattern": "[Ss]low [Cc]hannel(?:(?!<h3)[\\s\\S]){0,1200}?>\\s*Mac[^<0-9]{1,12}([0-9.]+)",
+      "confidence": "medium",
+      "note": {
+        "de": "Stand im langsamen Kanal von Webex",
+        "en": "Current version in the Webex slow channel"
+      },
+      "link": "https://help.webex.com/en-us/article/mqkve8"
+    }
+  }
+}

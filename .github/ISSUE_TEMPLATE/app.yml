@@ -1,0 +1,39 @@
+name: App that can't be checked / App nicht prüfbar
+description: Report an app without a known update source. / Eine App ohne bekannte Update-Quelle melden.
+title: "App: "
+labels: ["app source"]
+assignees: ["Diavolezza"]
+body:
+  - type: input
+    id: app
+    attributes:
+      label: App
+    validations:
+      required: true
+  - type: input
+    id: bundle
+    attributes:
+      label: Bundle identifier / Kennung
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Installed version / Installierte Version
+  - type: input
+    id: website
+    attributes:
+      label: Website showing the current version / Webseite mit der aktuellen Version
+      placeholder: https://
+  - type: input
+    id: problem
+    attributes:
+      label: Error / Fehlermeldung
+  - type: input
+    id: system
+    attributes:
+      label: Appmeister, macOS
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes / Anmerkungen
