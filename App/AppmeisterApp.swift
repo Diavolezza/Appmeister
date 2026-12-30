@@ -44,10 +44,29 @@ struct AppmeisterApp: App {
     }
 }
 
-/// In der Standardgröße wirkt das Symbol neben anderen in der Menüleiste zu klein.
+/// Das App-Symbol einfarbig und ohne Hintergrund, gezeichnet auf einem Raster von 18 Punkten
 @MainActor private let menuBarSymbol: NSImage = {
-    let image = NSImage(systemSymbolName: "arrow.down.app", accessibilityDescription: "Appmeister")?
-        .withSymbolConfiguration(.init(pointSize: 17, weight: .medium)) ?? NSImage()
+    let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+        func box(_ x: CGFloat, _ y: CGFloat, _ size: CGFloat, radius: CGFloat) {
+            NSBezierPath(roundedRect: NSRect(x: x, y: y, width: size, height: size), xRadius: radius, yRadius: radius).fill()
+        }
+        NSColor.black.setFill()
+        for (x, y) in [(0.5, 0.5), (6.75, 0.5), (13, 0.5), (0.5, 6.75), (0.5, 13)] { box(x, y, 4.5, radius: 1.2) }
+        box(6.75, 6.75, 10.75, radius: 2.8)
+
+        let arrow = NSBezierPath()
+        arrow.lineWidth = 1.7
+        arrow.lineCapStyle = .round
+        arrow.lineJoinStyle = .round
+        arrow.move(to: NSPoint(x: 12.125, y: 9.2))
+        arrow.line(to: NSPoint(x: 12.125, y: 15))
+        arrow.move(to: NSPoint(x: 9.425, y: 12.4))
+        arrow.line(to: NSPoint(x: 12.125, y: 15.1))
+        arrow.line(to: NSPoint(x: 14.825, y: 12.4))
+        NSGraphicsContext.current?.compositingOperation = .destinationOut   // Der Pfeil ist ausgespart.
+        arrow.stroke()
+        return true
+    }
     image.isTemplate = true   // passt sich hellen und dunklen Menüleisten an
     return image
 }()
