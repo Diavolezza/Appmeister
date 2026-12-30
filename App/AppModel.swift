@@ -395,6 +395,14 @@ final class AppModel {
 
     func requestNotifications() async {
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        await updateNotificationStatus()
+    }
+
+    /// nil, solange der Stand noch nicht abgefragt ist
+    private(set) var notificationStatus: UNAuthorizationStatus?
+
+    func updateNotificationStatus() async {
+        notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
     /// Meldet nur, was seit dem letzten Scan dazugekommen ist. Nach einem Scan von Hand gilt alles als gesehen.

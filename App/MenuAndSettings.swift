@@ -80,7 +80,21 @@ struct SettingsView: View {
             Section {
                 Toggle(t("Beim Anmelden starten", "Open at login"), isOn: $model.startsAtLogin)
                 if let error = model.loginItemError { Text(error).foregroundStyle(.red) }
-                Button(t("Mitteilungen erlauben", "Allow notifications")) { Task { await model.requestNotifications() } }
+                LabeledContent(t("Mitteilungen", "Notifications")) {
+                    switch model.notificationStatus {
+                    case nil: EmptyView()
+                    case .notDetermined: Button(t("Erlauben", "Allow")) { Task { await model.requestNotifications() } }
+                    case .denied:
+                        Text(t("Nicht erlaubt", "Not allowed"))
+                        Link(t("Systemeinstellungen", "System Settings"), destination: URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
+                    default: Text(t("Erlaubt", "Allowed"))
+                    }
+                }
+            }
+            .task { await model.updateNotificationStatus() }
+            // Nach einer Änderung in den Systemeinstellungen kommt man in die App zurück.
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                Task { await model.updateNotificationStatus() }
             }
             OtherAppsSection()
         }
