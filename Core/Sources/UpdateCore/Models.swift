@@ -112,6 +112,12 @@ public struct AppReport: Codable, Sendable, Identifiable, Hashable {
     /// Nur der Katalog meldet eine neuere Version. Hinweise auf Nachfolge-Apps gehören nicht dazu.
     public var isCatalogOnly: Bool { status == .possible && decisive?.isNewer == true }
 
+    /// Grund, warum „aktuell“ nicht sicher ist: Der Katalog ist älter als die installierte Version oder passt nur dem Namen nach.
+    public var doubt: LocalText? {
+        guard status == .current, let decisive, decisive.source == .caskCatalog else { return nil }
+        return decisive.note
+    }
+
     public var status: AppStatus {
         if app.isSystem { return .system }
         if let decisive { 

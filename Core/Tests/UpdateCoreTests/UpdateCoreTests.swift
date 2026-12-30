@@ -497,3 +497,13 @@ func preReleaseStaysInItsChannel(version: String, build: String, latest: String,
     }
     #expect(AppInventory.installedCasks(prefixes: [root.path]) == ["Hex.app": "hex", "SilentKnight3.app": "silentknight"])
 }
+
+@Test func doubtOnlyForWeakCatalogEntries() {
+    let catalog = Finding(source: .caskCatalog, confidence: .medium, latest: "1")
+    var older = catalog
+    older.note = "älter"
+    let vendor = Finding(source: .vendor, confidence: .high, latest: "1", note: "x")
+    #expect(AppReport(app: app("1"), findings: [catalog]).doubt == nil)
+    #expect(AppReport(app: app("2"), findings: [older]).doubt == "älter")
+    #expect(AppReport(app: app("2"), findings: [older, vendor]).doubt == nil)
+}

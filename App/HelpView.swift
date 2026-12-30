@@ -62,8 +62,10 @@ struct HelpView: View {
                       "**Excluded:** skipped versions and apps that are not checked."),
         ]),
         Topic(title: LocalText("Quelle und Verlässlichkeit", "Source and reliability"), symbol: "checkmark.seal", lines: [
-            LocalText("Neben der Version steht die Quelle, zum Beispiel App Store, Hersteller oder Homebrew-Katalog. Ohne Zusatz ist die Angabe sicher, sonst steht „wahrscheinlich“ oder „unsicher“ dabei.",
-                      "The source is shown next to the version, for example App Store, Vendor or Homebrew catalog. Without an addition the information is certain, otherwise it says “likely” or “uncertain”."),
+            LocalText("Bei Updates steht neben der Version die Quelle, zum Beispiel App Store, Hersteller oder Homebrew-Katalog. Ohne Zusatz ist die Angabe sicher, sonst steht „wahrscheinlich“ oder „unsicher“ dabei.",
+                      "For updates, the source is shown next to the version, for example App Store, Vendor or Homebrew catalog. Without an addition the information is certain, otherwise it says “likely” or “uncertain”."),
+            LocalText("**Bitte gelegentlich in der App nachsehen:** Der Hinweis steht bei Apps, für die nur ein älterer oder unsicher zugeordneter Eintrag im Homebrew-Katalog vorliegt. Ein Update könnte dort unbemerkt bleiben.",
+                      "**Please check in the app from time to time:** this hint appears for apps for which there is only an older or uncertainly matched entry in the Homebrew catalog. An update could go unnoticed there."),
             LocalText("Der Pfeil links in der Zeile zeigt die Angaben aller Quellen. Bei einem Update steht dort auch, was neu ist, sofern der Hersteller es angibt.",
                       "The arrow on the left of a row shows the information from all sources. For an update it also shows what’s new, if the vendor says so."),
         ]),

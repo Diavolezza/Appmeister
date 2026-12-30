@@ -196,7 +196,7 @@ struct AppRow: View {
                     Text(report.app.name).fontWeight(.medium)
                     HStack(spacing: 14) {
                         versionLine.foregroundStyle(.secondary)
-                        if let finding = report.headline, !model.isExcluded(report), !offersAdoption { SourceLabel(finding: finding) }
+                        if !model.isExcluded(report), !offersAdoption { hint }
                     }
                     .font(.callout)
                 }
@@ -266,6 +266,15 @@ struct AppRow: View {
             Button(model.isExcluded(report) ? t("Wieder prüfen", "Check Again") : t("Nicht prüfen, solange \(report.app.version ?? "diese Version") installiert ist", "Don\'t Check While \(report.app.version ?? "This Version") Is Installed")) {
                 model.toggleExclude(report)
             }
+        }
+    }
+
+    /// Bei aktuellen Apps genügt die Version, die Quelle steht in den Einzelheiten.
+    @ViewBuilder private var hint: some View {
+        if let doubt = report.doubt {
+            Text(t("Bitte gelegentlich in der App nachsehen", "Please check in the app from time to time")).foregroundStyle(.orange).lineLimit(1).help(t(doubt))
+        } else if let finding = report.headline, report.status != .current {
+            SourceLabel(finding: finding)
         }
     }
 
