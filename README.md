@@ -18,11 +18,13 @@ brew install --cask appmeister
 
 Homebrew loads casks from third-party taps only after you trust them, hence the `brew trust` line.
 
+For Homebrew to replace apps, Appmeister must be enabled in System Settings under “Privacy & Security”, “App Management”.
+
 ## Features
 
 - Scan manually or once a day from a time you choose
 - Menu bar icon with the number of updates, notification about new updates after the daily scan
-- Every result shows its source and reliability (certain, likely, uncertain)
+- Updates show their source and reliability (certain, likely, uncertain)
 - If sources disagree, a click on the arrow on the left shows all of them
 - Apps without an update source appear under “Can’t Check”. The entry is hidden while there are none. “Report” opens a pre-filled GitHub form or an email there
 - Skip a reported version until the next one appears
@@ -75,7 +77,7 @@ The first group in `pattern` contains the version. `confidence` (`high`, `medium
 ## Limits
 
 - If only the Homebrew catalog reports a newer version, the app is listed under “Possibly newer” and does not count as an update. Some vendors roll out new versions gradually. If the app is still not up to date after seven days, it counts. Separate successor apps such as SilentKnight 3 are listed there too.
-- The Homebrew catalog is sometimes older than the installed version. In that case no update is reported and a note is shown.
+- The Homebrew catalog is sometimes older than the installed version. In that case no update is reported. The list then says “Please check in the app from time to time”.
 - For Keynote, Numbers and Pages up to version 14, the new store apps are shown because the old ones are no longer in the store.
 - Safari is updated with macOS and is not checked.
 - The daily scan needs the app to be running. Settings has an “Open at login” option for this.
@@ -103,6 +105,8 @@ cd Core
 swift test
 swift run appscan
 ```
+
+Structure, runtime behavior and decisions are described in the [architecture](docs/arc42.md).
 
 ## Also by the same developer
 

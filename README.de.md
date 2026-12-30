@@ -18,11 +18,13 @@ brew install --cask appmeister
 
 Homebrew lädt Casks aus fremden Taps erst nach einer Freigabe, daher die Zeile mit `brew trust`.
 
+Damit Homebrew Apps austauschen kann, muss Appmeister in den Systemeinstellungen unter „Datenschutz & Sicherheit“, „App-Verwaltung“ eingeschaltet sein.
+
 ## Funktionen
 
 - Scan von Hand oder einmal am Tag ab einer einstellbaren Uhrzeit
 - Symbol in der Menüleiste mit der Zahl der Updates, Mitteilung über neue Updates nach dem täglichen Scan
-- Zu jedem Treffer stehen die Quelle und die Verlässlichkeit (sicher, wahrscheinlich, unsicher)
+- Bei Updates stehen die Quelle und die Verlässlichkeit (sicher, wahrscheinlich, unsicher)
 - Weichen die Quellen voneinander ab, zeigt ein Klick auf den Pfeil links alle Angaben
 - Apps ohne Update-Quelle erscheinen unter „Nicht prüfbar“. Der Eintrag fehlt, solange es keine solchen Apps gibt. „Melden“ öffnet dort ein ausgefülltes GitHub-Formular oder eine Mail
 - Eine gemeldete Version lässt sich über das Menü „…“ überspringen, bis die nächste erscheint
@@ -75,7 +77,7 @@ Die erste Klammer in `pattern` enthält die Version. `confidence` (`high`, `medi
 ## Grenzen
 
 - Meldet nur der Homebrew-Katalog eine neuere Version, steht die App bei den Updates im Abschnitt „Möglicherweise neuer“ und zählt nicht als Update. Ist sie nach sieben Tagen noch nicht aktuell, zählt sie mit. Manche Hersteller verteilen neue Versionen erst nach und nach. „Version überspringen“ blendet eine App dort aus, bis eine andere Version gemeldet wird. Dort stehen auch Hinweise auf eigenständige Nachfolger wie SilentKnight 3.
-- Der Homebrew-Katalog ist manchmal älter als die installierte Version. Die App meldet dann kein Update und schreibt einen Hinweis dazu.
+- Der Homebrew-Katalog ist manchmal älter als die installierte Version. Die App meldet dann kein Update. In der Liste steht „Bitte gelegentlich in der App nachsehen“.
 - Für Keynote, Numbers und Pages bis Version 14 zeigt die App die neuen Store-Apps an, weil die alten nicht mehr im Store stehen. Ist die neue App schon installiert, gilt die alte nicht mehr als Update.
 - Safari wird mit macOS aktualisiert und nicht geprüft.
 - Der tägliche Scan braucht die laufende App. In den Einstellungen gibt es dafür „Beim Anmelden starten“.
@@ -109,6 +111,8 @@ cd Core
 swift test
 swift run appscan
 ```
+
+Aufbau, Abläufe und Entscheidungen beschreibt die [Architektur](docs/arc42.de.md).
 
 ## Vom selben Entwickler
 
