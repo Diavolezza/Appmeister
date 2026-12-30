@@ -393,7 +393,8 @@ struct UpgradeButton: View {
                 Text(t("Wird aktualisiert", "Upgrading")).foregroundStyle(.secondary)
             }
         case .failed, nil:
-            Button(t("Aktualisieren", "Upgrade")) { model.upgrade([item]) }.help(item.command)
+            Button(t("Aktualisieren", "Upgrade")) { model.upgrade([item]) }
+                .help(t("\(item.name) direkt in Appmeister aktualisieren, ohne Terminal", "Upgrade \(item.name) right here in Appmeister, without Terminal"))
         }
     }
 }
@@ -450,7 +451,8 @@ struct BrewRow: View {
             Text(item.isCask ? "Cask" : t("Formel", "Formula")).font(.caption).foregroundStyle(.secondary)
             // Der Text gibt die Höhe der anderen Knöpfe vor, das Symbol allein wäre höher.
             Button { item.copyCommand() } label: { Text(verbatim: "M").hidden().overlay { Image(systemName: "doc.on.doc").imageScale(.small) } }
-                .help(item.command).accessibilityLabel(t("Befehl kopieren", "Copy Command"))
+                .help(t("Befehl kopieren, um im Terminal selbst zu aktualisieren:\n\(item.command)", "Copy the command to upgrade in Terminal yourself:\n\(item.command)"))
+                .accessibilityLabel(t("Befehl kopieren", "Copy Command"))
             if !item.pinned { UpgradeButton(item: item) }
         }
         .padding(.vertical, 3)
