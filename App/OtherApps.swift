@@ -1,7 +1,7 @@
 import SwiftUI
 import UpdateCore
 
-/// Weitere Apps desselben Entwicklers, unaufdringlich am Ende der Einstellungen
+/// Weitere Apps desselben Entwicklers, unaufdringlich am Ende der Einstellungen und der Hilfe
 struct OtherApp: Identifiable {
     let id: String   // Kennung im App Store
     let name: String

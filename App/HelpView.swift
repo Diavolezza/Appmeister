@@ -49,7 +49,7 @@ struct HelpView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 18) {
                 ForEach(topics) { topic in
                     HStack(alignment: .top, spacing: 14) {
                         Image(systemName: topic.symbol).font(.title2).foregroundStyle(.tint).frame(width: 28)
@@ -63,10 +63,27 @@ struct HelpView: View {
                 Link(t("Ausführliche Beschreibung auf GitHub", "Full description on GitHub"),
                      destination: repository.appending(path: t("blob/main/README.de.md", "blob/main/README.md")))
                     .padding(.leading, 42)
+                Divider()
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(t("Weitere Apps vom selben Entwickler", "More apps by the same developer")).font(.headline).accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 24) {
+                        ForEach(OtherApp.all) { app in
+                            Link(destination: app.url) {
+                                HStack(spacing: 8) {
+                                    Image(app.icon).resizable().frame(width: 28, height: 28)
+                                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous)).accessibilityHidden(true)
+                                    Text(verbatim: app.name)
+                                }
+                            }
+                            .help(t(app.subtitle))
+                        }
+                    }
+                }
+                .padding(.leading, 42)
             }
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(24)
+            .padding(.horizontal, 24).padding(.vertical, 18)
         }
         .frame(minWidth: 460, minHeight: 360)
     }
