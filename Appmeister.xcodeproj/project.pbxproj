@@ -13,6 +13,7 @@
 		34FD9EF7489762FB77A43216 /* MenuAndSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47A330FBF121A70FEE791D02 /* MenuAndSettings.swift */; };
 		43664DA721FA5E0C2A403EBA /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCEFB7726E4E278FDDFA3105 /* AppModel.swift */; };
 		7BA2D23852EB95C5AEAEC0EA /* UpdateCore in Frameworks */ = {isa = PBXBuildFile; productRef = 45080892E5EAB7FA4FE8575E /* UpdateCore */; };
+		8B7EEA6DC8992A99E73F9803 /* MenuBarSymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D90DCFEFB22239182F672FE /* MenuBarSymbol.swift */; };
 		9B8DF5D63FE6C075500453DD /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 69C048D14FA60F3FF55E20B3 /* InfoPlist.strings */; };
 		9F5A9572580EE9A311E324E2 /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D5839475B55F64F89A9CFA /* HelpView.swift */; };
 		A2A75652E46C8AD008A8B196 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 01D4F56A6F09F3DB09348B83 /* Assets.xcassets */; };
@@ -24,6 +25,7 @@
 /* Begin PBXFileReference section */
 		01D4F56A6F09F3DB09348B83 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		270070B751FF5184D9DFBF47 /* StatisticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatisticsView.swift; sourceTree = "<group>"; };
+		2D90DCFEFB22239182F672FE /* MenuBarSymbol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarSymbol.swift; sourceTree = "<group>"; };
 		43B27B10941E0EA71EB1F578 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		47A330FBF121A70FEE791D02 /* MenuAndSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuAndSettings.swift; sourceTree = "<group>"; };
 		4C3F6B9528225BD6A8225BA7 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -69,6 +71,7 @@
 				F84B0C999C870E7A149B6000 /* Localization.swift */,
 				43B27B10941E0EA71EB1F578 /* MainView.swift */,
 				47A330FBF121A70FEE791D02 /* MenuAndSettings.swift */,
+				2D90DCFEFB22239182F672FE /* MenuBarSymbol.swift */,
 				F93D10CB7A8EF73452DAD74C /* OtherApps.swift */,
 				270070B751FF5184D9DFBF47 /* StatisticsView.swift */,
 				69C048D14FA60F3FF55E20B3 /* InfoPlist.strings */,
@@ -178,6 +181,7 @@
 				20DC5E5A172D071738FAC2E2 /* Localization.swift in Sources */,
 				22575BC46C46D9EB192F6143 /* MainView.swift in Sources */,
 				34FD9EF7489762FB77A43216 /* MenuAndSettings.swift in Sources */,
+				8B7EEA6DC8992A99E73F9803 /* MenuBarSymbol.swift in Sources */,
 				E01A1307A493193657D01946 /* OtherApps.swift in Sources */,
 				1FFE4C4BDA85B31D72CB6B7E /* StatisticsView.swift in Sources */,
 			);

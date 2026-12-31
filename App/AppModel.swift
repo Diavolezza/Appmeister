@@ -37,6 +37,8 @@ final class AppModel {
     private(set) var history: UpdateHistory
     private(set) var isScanning = false
     private(set) var progress = 0.0
+    /// Bild des Symbols in der Menüleiste, außerhalb eines Scans immer 0
+    private(set) var scanStep = 0
 
     var dailyScan: Bool { didSet { defaults.set(dailyScan, forKey: "dailyScan"); scheduleCheck() } }
     var scanHour: Int { didSet { defaults.set(scanHour, forKey: "scanHour"); scheduleCheck() } }
@@ -58,6 +60,7 @@ final class AppModel {
     @ObservationIgnored private var watcher: FolderWatcher?
     @ObservationIgnored private var brewWatcher: FolderWatcher?
     @ObservationIgnored private var upgradeQueue: [BrewItem] = []
+    @ObservationIgnored private var isAnimating = false
     @ObservationIgnored private var isRechecking = false
     @ObservationIgnored private var recheckPause = Date.distantPast
 
@@ -120,10 +123,22 @@ final class AppModel {
         run(daily: true)
     }
 
+    /// Acht Bilder je Sekunde genügen und kosten kaum Energie. Ohne Scan läuft hier nichts.
+    private func animateSymbol() async {
+        guard !isAnimating, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        isAnimating = true
+        defer { isAnimating = false }
+        while isScanning || scanStep != 0 {   // Der letzte Durchgang läuft zu Ende, sonst springt der Pfeil.
+            scanStep = (scanStep + 1) % MenuBarSymbol.steps
+            try? await Task.sleep(for: .milliseconds(125), tolerance: .milliseconds(30))
+        }
+    }
+
     private func run(daily: Bool) {
         guard !isScanning else { return }
         isScanning = true
         progress = 0
+        Task { await animateSymbol() }
         Task {
             var new = await Scanner(excluded: excluded).scan(refreshSources: !daily) { value in await MainActor.run { self.progress = value } }
             isScanning = false
