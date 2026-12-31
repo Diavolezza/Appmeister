@@ -196,6 +196,8 @@ struct AppRow: View {
                     Button(t("Übergeben …", "Hand Over …")) { asksToAdopt = true }
                 } else if let cask = model.cask(for: report) {
                     UpgradeButton(item: cask)
+                } else if model.isUpgraded(report) {
+                    UpgradedLabel()
                 } else if model.isSelf(report) {
                     if report.decisive?.isNewer == true { SelfUpdateButton(report: report) }
                 } else {
@@ -391,10 +393,17 @@ struct UpgradeButton: View {
                 ProgressView().controlSize(.small)
                 Text(t("Wird aktualisiert", "Upgrading")).foregroundStyle(.secondary)
             }
+        case .done: UpgradedLabel()
         case .failed, nil:
             Button(t("Aktualisieren", "Upgrade")) { model.upgrade([item]) }
                 .help(t("\(item.name) direkt in Appmeister aktualisieren, ohne Terminal", "Upgrade \(item.name) right here in Appmeister, without Terminal"))
         }
+    }
+}
+
+private struct UpgradedLabel: View {
+    var body: some View {
+        Label(t("Aktualisiert", "Upgraded"), systemImage: "checkmark").foregroundStyle(.secondary)
     }
 }
 

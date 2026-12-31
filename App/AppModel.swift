@@ -50,7 +50,8 @@ final class AppModel {
     private(set) var loginItemError: String?
     /// Laufende und gescheiterte Aktualisierungen, Schlüssel ist `BrewItem.id`
     private(set) var upgrades: [String: Upgrade] = [:]
-    enum Upgrade: Equatable { case waiting, running, failed(LocalText) }
+    /// `done` gilt, bis die Liste neu eingelesen ist. Ohne diesen Stand stünde dort kurz wieder „Aktualisieren“.
+    enum Upgrade: Equatable { case waiting, running, done, failed(LocalText) }
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var timer: Timer?
@@ -222,18 +223,29 @@ final class AppModel {
         (reports(.updates).compactMap(cask) + brewItems).filter { !$0.pinned && !$0.isSelf }
     }
 
-    var isUpgrading: Bool { upgrades.values.contains { $0 == .running || $0 == .waiting } }
+    /// Gilt, bis alle Pakete fertig sind und die Liste neu eingelesen ist.
+    private(set) var isUpgrading = false
+
+    /// Eben über Homebrew aktualisiert, die Quellen dieser App werden noch neu abgefragt.
+    func isUpgraded(_ report: AppReport) -> Bool { report.app.caskToken.map { upgrades["cask/" + $0] == .done } ?? false }
 
     func upgrade(_ items: [BrewItem]) {
-        let new = items.filter { upgrades[$0.id] != .waiting && upgrades[$0.id] != .running }
+        let new = items.filter { ![.waiting, .running, .done].contains(upgrades[$0.id]) }
         guard !new.isEmpty else { return }
-        let isIdle = !isUpgrading
         for item in new { upgrades[item.id] = .waiting }
         upgradeQueue += new
-        if isIdle { Task { await runUpgrades() } }
+        guard !isUpgrading else { return }
+        isUpgrading = true
+        Task { await runUpgrades() }
     }
 
     private func runUpgrades() async {
+        defer { isUpgrading = false }
+        // Während die Liste neu eingelesen wird, kann ein weiteres Paket dazukommen.
+        while !upgradeQueue.isEmpty { await upgradeQueued() }
+    }
+
+    private func upgradeQueued() async {
         let scanner = Scanner(excluded: excluded)
         while !upgradeQueue.isEmpty {
             let item = upgradeQueue.removeFirst()
@@ -244,7 +256,7 @@ final class AppModel {
             }
             upgrades[item.id] = .running
             let failure = await scanner.upgrade(item)
-            upgrades[item.id] = failure.map(Upgrade.failed)
+            upgrades[item.id] = failure.map(Upgrade.failed) ?? .done
         }
         // Mit einem Paket aktualisiert brew oft auch andere. Deshalb zählt am Ende nur sein eigener Stand.
         if let apps = result?.apps.map(\.app), let packages = await scanner.packages(apps), var new = result {
@@ -252,9 +264,11 @@ final class AppModel {
             new.brewInstalled = packages.installed
             apply(new)
             let outdated = Set(packages.installed.filter(\.isOutdated).map(\.id))
-            upgrades = upgrades.filter { outdated.contains($0.key) || $0.value == .waiting || $0.value == .running }
+            await recheckChanged()
+            upgrades = upgrades.filter { key, state in
+                state == .waiting || state == .running || (outdated.contains(key) && state != .done)
+            }
         }
-        await recheckChanged()
     }
 
     /// Stand der Übergaben an Homebrew, der Schlüssel ist die Kennung des Eintrags
