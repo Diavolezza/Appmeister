@@ -198,6 +198,12 @@ struct AppRow: View {
                     UpgradeButton(item: cask)
                 } else if model.isUpgraded(report) {
                     UpgradedLabel()
+                } else if model.appUpdates[report.id] == .running {
+                    ProgressView().controlSize(.small)
+                    Text(t("Wird aktualisiert", "Updating")).foregroundStyle(.secondary)
+                } else if model.canUpdate(report) {
+                    Button(t("Aktualisieren", "Update")) { Task { await model.update(report) } }
+                        .help(t("\(report.app.name) direkt in Appmeister aktualisieren. Geprüft wird die Signatur des Herstellers.", "Update \(report.app.name) right here in Appmeister. The vendor’s signature is verified."))
                 } else if model.isSelf(report) {
                     if report.decisive?.isNewer == true { SelfUpdateButton(report: report) }
                 } else {
@@ -210,6 +216,7 @@ struct AppRow: View {
             }
             if let cask = model.cask(for: report) { UpgradeError(item: cask).padding(.leading, 66) }
             if model.isSelf(report), case .failed(let text) = model.selfUpdate { FailureText(text: text).padding(.leading, 66) }
+            if case .failed(let text) = model.appUpdates[report.id] { FailureText(text: text).padding(.leading, 66) }
             if case .failed(let text) = model.adoptions[report.id] { FailureText(text: text).padding(.leading, 66) }
             if expanded, !model.isExcluded(report) {
                 if ReleaseNotes.isAvailable(for: report) { NotesView(report: report).padding(.leading, 66) }
@@ -217,6 +224,7 @@ struct AppRow: View {
             }
         }
         .padding(.vertical, 3)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 66 }   // sonst beginnt die Linie bei „Aktualisiert“
         .contextMenu { actions }
         .confirmationDialog(t("\(report.app.name) an Homebrew übergeben?", "Hand \(report.app.name) over to Homebrew?"), isPresented: $asksToAdopt) {
             Button(t("Übergeben", "Hand Over")) { Task { await model.adopt(report) } }
@@ -440,7 +448,7 @@ struct FailureText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(t(text)).font(.callout).foregroundStyle(.orange).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-            if text == Homebrew.notAllowed {
+            if text == Homebrew.notAllowed || text == SparkleUpdate.notAllowed {
                 Button(t("App-Verwaltung öffnen", "Open App Management")) {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles")!)
                 }

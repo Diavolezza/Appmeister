@@ -17,10 +17,10 @@ Appmeister shows in one list which apps on the Mac have updates, no matter where
 
 ## 2 Constraints
 
-- macOS 15 or later, Swift 6, SwiftUI, no third-party libraries
+- macOS 15 or later, Swift 6, SwiftUI, Sparkle as the only third-party library
 - Distribution through GitHub and Homebrew with a Developer ID and notarization by Apple. The App Store is not an option because the app runs without a sandbox: it reads other apps and launches `brew`.
 - Apple provides no interface to start updates from the App Store.
-- Homebrew may only replace apps if Appmeister is enabled under “App Management” in System Settings.
+- Appmeister and Homebrew may only replace apps if Appmeister is enabled under “App Management” in System Settings.
 
 ## 3 Context
 
@@ -91,6 +91,7 @@ flowchart TB
 | `SourceList` | Loads `sources.json` with the sources for apps without an update address of their own |
 | `Homebrew` | Runs `brew` and evaluates its output |
 | `SelfUpdate` | Downloads a new version of Appmeister, verifies it and replaces the app |
+| `SparkleUpdate` | Updates apps that use Sparkle |
 | `FolderWatcher` | Reports changes in folders (FSEvents) |
 | `ReleaseNotes` | Loads the details shown under “What’s new?” |
 | `UpdateHistory` | Compares two results and counts the updates for the statistics |
@@ -159,9 +160,10 @@ The app is located in `/Applications`. It also uses three places in the user fol
 
 | Decision | Reason | Consequence |
 |---|---|---|
-| Only show updates for apps, do not replace apps. Homebrew and Appmeister itself are the exceptions. | The update function of the app knows license, staged rollout and signature better. | An update takes a click in the app itself. |
+| Replace other apps only through Homebrew or Sparkle | Both verify the downloaded file. With other methods, only the app itself knows license, staged rollout and signature. | Other apps are opened and updated there. |
+| Include Sparkle instead of downloading the files ourselves | Signature check and replacement are proven and behave as in the app itself. | One third-party library, the app grows by about 3 MB. |
 | If only the catalog reports a new version, it counts as an update after seven days. | Vendors roll out updates in stages, so the app may not offer it yet. | Separate section “Possibly newer” |
-| Own update function without Sparkle | Downloading, verifying and replacing only need what macOS provides. Only a newer version signed by the same developer and notarized by Apple is installed. | No third-party library and no separate feed, but own code for a critical step |
+| Own update function without Sparkle | Downloading, verifying and replacing only need what macOS provides. Only a newer version signed by the same developer and notarized by Apple is installed. | No separate feed, but own code for a critical step |
 | Source list in the repository | New apps can be added without publishing a version. | One request to GitHub per day and per manual scan |
 | Run `brew` as a program | Homebrew has no stable programming interface, its JSON output is documented. | Password prompts are not possible, such packages need Terminal. |
 | Show pre-releases only if one is installed | Users of the stable version do not want a beta. | The channel is derived from the installed version. |

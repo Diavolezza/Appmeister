@@ -7,6 +7,9 @@ options:
 packages:
   UpdateCore:
     path: Core
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.2
 targets:
   Appmeister:
     type: application
@@ -15,6 +18,7 @@ targets:
     dependencies:
       - package: UpdateCore
         product: UpdateCore
+      - package: Sparkle
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.wanner-it.osxappupdater # früherer Name der App, bleibt wegen der gespeicherten Einstellungen

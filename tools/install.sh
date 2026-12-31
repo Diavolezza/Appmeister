@@ -6,7 +6,7 @@ name=Appmeister
 built="build/Build/Products/Release/$name.app"
 target="/Applications/$name.app"
 
-xcodebuild -project "$name.xcodeproj" -scheme "$name" -configuration Release -derivedDataPath build -quiet build
+xcodebuild -project "$name.xcodeproj" -scheme "$name" -configuration Release -derivedDataPath build -packageAuthorizationProvider netrc -quiet build
 codesign --verify --strict "$built"
 pkill -x "$name" || true
 sleep 1

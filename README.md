@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md)
 
-Native macOS app that shows which of the apps in your Applications folder have updates. From the list you can launch the app in question or open the updates page in the App Store. Homebrew packages are upgraded by Appmeister itself at the click of a button.
+Native macOS app that shows which of the apps in your Applications folder have updates. From the list you can launch the app in question or open the updates page in the App Store. Appmeister updates Homebrew packages and many apps downloaded from websites itself at the click of a button.
 
 ![Appmeister window with made-up sample apps, grouped into updates, Homebrew packages and possibly newer versions](docs/appmeister.png)
 
@@ -33,6 +33,7 @@ For Homebrew to replace apps, Appmeister must be enabled in System Settings unde
 - Skip a reported version until the next one appears
 - Exclude an app from checking as long as the installed version stays the same
 - Upgrade outdated Homebrew formulae and casks one by one or all at once, plus a list of all installed packages
+- Update apps that use [Sparkle](https://sparkle-project.org) directly from the list. Only a version with a valid signature of the vendor is installed
 - Hand apps downloaded from websites over to Homebrew, if Homebrew has the same version and the app does not update itself
 - A button opens the updates page in the App Store, where you can update all store apps at once
 - Updated apps and Homebrew packages disappear from the list without a new scan
@@ -88,6 +89,7 @@ The first group in `pattern` contains the version. `confidence` (`high`, `medium
 - `brew outdated` refreshes the Homebrew package index if needed. The app changes packages only when you click a button.
 - Apple offers no interface for starting App Store updates, so the app only opens the page.
 - Casks that need an administrator password can only be upgraded in Terminal. The app copies the command for you.
+- Appmeister does not update a running app, you have to quit it first. Paid major upgrades, installer packages and apps that would need the Mac password can only be updated in the app itself.
 - After an update, Webex, Discord and Creative Cloud often still have the old version number in the Applications folder. The app reads the version that is actually running.
 
 ## Architecture
@@ -124,4 +126,4 @@ swift run appscan
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The app includes [Sparkle](https://github.com/sparkle-project/Sparkle) under [its own license](App/Sparkle-LICENSE.txt).

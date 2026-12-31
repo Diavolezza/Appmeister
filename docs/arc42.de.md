@@ -17,10 +17,10 @@ Appmeister zeigt in einer Liste, für welche Apps auf dem Mac es Updates gibt, u
 
 ## 2 Randbedingungen
 
-- macOS 15 oder neuer, Swift 6, SwiftUI, keine fremden Bibliotheken
+- macOS 15 oder neuer, Swift 6, SwiftUI, Sparkle als einzige fremde Bibliothek
 - Verteilung über GitHub und Homebrew mit Developer ID und Beglaubigung durch Apple. Im App Store ist die App nicht möglich, weil sie ohne Sandbox läuft: Sie liest fremde Apps und startet `brew`.
 - Apple bietet keine Schnittstelle, um Updates aus dem App Store zu starten.
-- Homebrew darf Apps nur austauschen, wenn Appmeister in den Systemeinstellungen unter „App-Verwaltung“ eingeschaltet ist.
+- Appmeister und Homebrew dürfen Apps nur austauschen, wenn Appmeister in den Systemeinstellungen unter „App-Verwaltung“ eingeschaltet ist.
 
 ## 3 Kontext
 
@@ -91,6 +91,7 @@ flowchart TB
 | `SourceList` | Lädt `sources.json` mit den Quellen für Apps ohne eigene Update-Adresse |
 | `Homebrew` | Ruft `brew` auf und wertet die Ausgabe aus |
 | `SelfUpdate` | Lädt eine neue Version von Appmeister, prüft sie und tauscht die App aus |
+| `SparkleUpdate` | Aktualisiert Apps, die Sparkle nutzen |
 | `FolderWatcher` | Meldet Änderungen in Ordnern (FSEvents) |
 | `ReleaseNotes` | Lädt die Angaben unter „Was ist neu?“ |
 | `UpdateHistory` | Vergleicht zwei Ergebnisse und zählt die Aktualisierungen für die Statistik |
@@ -159,9 +160,10 @@ Die App liegt unter `/Applications`, dazu kommen drei Ablagen im Benutzerordner:
 
 | Entscheidung | Grund | Folge |
 |---|---|---|
-| Apps nur anzeigen, nicht selbst austauschen. Ausnahmen sind Homebrew und Appmeister selbst. | Die Update-Funktion der App kennt Lizenz, Staffelung und Signatur besser. | Ein Update braucht einen Klick in der jeweiligen App. |
+| Fremde Apps nur über Homebrew oder Sparkle austauschen | Beide prüfen die geladene Datei. Bei anderen Verfahren kennt nur die App selbst Lizenz, Staffelung und Signatur. | Übrige Apps werden geöffnet und dort aktualisiert. |
+| Sparkle einbinden, statt die Dateien selbst zu laden | Prüfung der Signatur und Austausch sind erprobt und verhalten sich wie in der App selbst. | Eine fremde Bibliothek, die App wird etwa 3 MB größer. |
 | Meldet nur der Katalog eine neue Version, zählt sie erst nach sieben Tagen als Update. | Hersteller verteilen Updates in Etappen, die App bietet es dann noch nicht an. | Eigener Abschnitt „Möglicherweise neuer“ |
-| Eigene Aktualisierung ohne Sparkle | Laden, Prüfen und Austauschen brauchen nur Bordmittel von macOS. Installiert wird nur eine neuere, vom selben Entwickler signierte und von Apple beglaubigte Version. | Keine fremde Bibliothek und kein eigener Feed, dafür eigener Code für einen kritischen Schritt |
+| Eigene Aktualisierung ohne Sparkle | Laden, Prüfen und Austauschen brauchen nur Bordmittel von macOS. Installiert wird nur eine neuere, vom selben Entwickler signierte und von Apple beglaubigte Version. | Kein eigener Feed, dafür eigener Code für einen kritischen Schritt |
 | Quellenliste im Repository | Neue Apps lassen sich ergänzen, ohne eine Version zu veröffentlichen. | Eine Anfrage am Tag und je Scan von Hand an GitHub |
 | `brew` als Programm aufrufen | Homebrew hat keine stabile Programmierschnittstelle, die JSON-Ausgabe ist dokumentiert. | Passwortabfragen sind nicht möglich, solche Pakete brauchen das Terminal. |
 | Vorabversionen nur anzeigen, wenn selbst eine installiert ist | Wer die stabile Version nutzt, will keine Beta. | Der Kanal wird aus der installierten Version abgeleitet. |

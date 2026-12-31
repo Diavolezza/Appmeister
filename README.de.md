@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Native macOS-App, die für alle Apps im Programme-Ordner anzeigt, ob es ein Update gibt. Aus der Liste heraus lässt sich die jeweilige App starten oder die Update-Seite im App Store öffnen. Homebrew-Pakete aktualisiert Appmeister auf Knopfdruck selbst.
+Native macOS-App, die für alle Apps im Programme-Ordner anzeigt, ob es ein Update gibt. Aus der Liste heraus lässt sich die jeweilige App starten oder die Update-Seite im App Store öffnen. Homebrew-Pakete und viele von Webseiten geladene Apps aktualisiert Appmeister auf Knopfdruck selbst.
 
 ![Fenster von Appmeister mit erfundenen Beispiel-Apps, gegliedert in Updates, Homebrew-Pakete und möglicherweise neuere Versionen](docs/appmeister.de.png)
 
@@ -33,6 +33,7 @@ Damit Homebrew Apps austauschen kann, muss Appmeister in den Systemeinstellungen
 - Eine gemeldete Version lässt sich über das Menü „…“ überspringen, bis die nächste erscheint
 - Eine App lässt sich von der Prüfung ausnehmen, solange die installierte Version gleich bleibt
 - Veraltete Homebrew-Formeln und Casks einzeln oder alle auf einmal aktualisieren, dazu eine Liste aller installierten Pakete
+- Apps, die sich mit [Sparkle](https://sparkle-project.org) aktualisieren, direkt aus der Liste aktualisieren. Installiert wird nur eine Version mit gültiger Signatur des Herstellers
 - Von Webseiten geladene Apps an Homebrew übergeben, sofern Homebrew dieselbe Version hat und die App sich nicht selbst aktualisiert
 - Ein Knopf öffnet die Update-Seite im App Store, dort lassen sich alle Store-Apps auf einmal aktualisieren
 - Aktualisierte Apps und Homebrew-Pakete verschwinden ohne neuen Scan aus der Liste
@@ -88,6 +89,7 @@ Die erste Klammer in `pattern` enthält die Version. `confidence` (`high`, `medi
 - `brew outdated` frischt bei Bedarf den Paketindex von Homebrew auf. Pakete ändert die App nur auf Knopfdruck.
 - Apple bietet keine Schnittstelle, um Updates aus dem App Store zu starten. Deshalb öffnet die App nur die Seite.
 - Casks, die ein Administratorpasswort brauchen, lassen sich nur im Terminal aktualisieren. Den Befehl kopiert die App.
+- Eine laufende App aktualisiert Appmeister nicht, sie muss vorher beendet werden. Kostenpflichtige neue Hauptversionen, Installationspakete und Apps, für die das Mac-Passwort nötig wäre, lassen sich nur in der App selbst aktualisieren.
 - Bei Webex, Discord und Creative Cloud steht im Programme-Ordner nach einem Update oft noch die alte Versionsnummer. Die App ermittelt deshalb die laufende Version.
 
 ## Architektur
@@ -130,4 +132,4 @@ swift run appscan
 
 ## Lizenz
 
-[MIT](LICENSE)
+[MIT](LICENSE). Enthalten ist [Sparkle](https://github.com/sparkle-project/Sparkle) mit [eigener Lizenz](App/Sparkle-LICENSE.txt).

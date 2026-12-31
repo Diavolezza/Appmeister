@@ -22,10 +22,10 @@ struct HelpView: View {
 
     private let topics = [
         Topic(title: LocalText("Aktualisieren", "Updating"), symbol: "arrow.down.app", lines: [
-            LocalText("**Öffnen** startet die App, das Update läuft dann dort. Homebrew-Pakete aktualisiert Appmeister selbst.",
-                      "**Open** launches the app, where you then run the update. Appmeister upgrades Homebrew packages itself."),
-            LocalText("Homebrew darf Apps nur austauschen, wenn Appmeister in den Systemeinstellungen unter „Datenschutz & Sicherheit“, „App-Verwaltung“ eingeschaltet ist.",
-                      "Homebrew can only replace apps if Appmeister is enabled in System Settings under “Privacy & Security”, “App Management”."),
+            LocalText("**Aktualisieren** installiert das Update sofort, die App muss dafür beendet sein. **Öffnen** startet die App, das Update läuft dann dort.",
+                      "**Update** installs the update right away, the app must not be running. **Open** launches the app, where you then run the update."),
+            LocalText("Appmeister und Homebrew dürfen Apps nur austauschen, wenn Appmeister in den Systemeinstellungen unter „Datenschutz & Sicherheit“, „App-Verwaltung“ eingeschaltet ist.",
+                      "Appmeister and Homebrew can only replace apps if Appmeister is enabled in System Settings under “Privacy & Security”, “App Management”."),
             LocalText("**An Homebrew übergeben:** Danach lässt sich die App hier per Knopf aktualisieren.",
                       "**Hand Over to Homebrew:** afterwards you can upgrade the app here with a button."),
         ]),

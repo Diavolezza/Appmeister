@@ -155,6 +155,7 @@ final class AppModel {
             }
             apply(new)
             upgrades = upgrades.filter { $0.value == .running || $0.value == .waiting }
+            appUpdates = appUpdates.filter { $0.value == .running }
             await notify(show: daily)
         }
     }
@@ -191,8 +192,10 @@ final class AppModel {
     // MARK: Nach einem Update
 
     /// Vergleicht die Apps mit offenen Updates mit dem Programme-Ordner und prüft geänderte sofort neu.
-    private func recheckChanged() async {
-        guard !isScanning, !isRechecking, recheckPause < .now, let before = result else { return }
+    /// Nach einem Ausfall einer Quelle ist zehn Minuten Pause, außer Appmeister hat die App gerade selbst aktualisiert (`now`).
+    private func recheckChanged(now: Bool = false) async {
+        if now { while isRechecking { try? await Task.sleep(for: .milliseconds(300)) } }
+        guard !isScanning, !isRechecking, now || recheckPause < .now, let before = result else { return }
         let open = before.apps.filter { [.update, .possible].contains($0.status) }
         guard !open.isEmpty else { return }
         isRechecking = true
@@ -207,6 +210,8 @@ final class AppModel {
                 recheckPause = .now.addingTimeInterval(600)
             } else if let index = new.apps.firstIndex(where: { $0.id == report.id }) {
                 new.apps[index] = report
+                // Ohne diese neuen Angaben bliebe es bis zum nächsten Scan bei „Aktualisiert“.
+                if appUpdates[report.id] != .running { appUpdates[report.id] = nil }
             }
         }
         apply(new)
@@ -241,8 +246,9 @@ final class AppModel {
     /// Gilt, bis alle Pakete fertig sind und die Liste neu eingelesen ist.
     private(set) var isUpgrading = false
 
-    /// Eben über Homebrew aktualisiert, die Quellen dieser App werden noch neu abgefragt.
+    /// Eben aktualisiert, die Quellen dieser App werden noch neu abgefragt.
     func isUpgraded(_ report: AppReport) -> Bool {
+        if appUpdates[report.id] == .done { return true }
         guard let token = report.app.caskToken else { return false }
         return upgrades.contains { $0.value == .done && $0.key.hasPrefix("cask/") && $0.key.hasSuffix("/" + token) }   // Davor kann ein Tap stehen.
     }
@@ -284,7 +290,7 @@ final class AppModel {
             new.brewInstalled = packages.installed
             apply(new)
             let outdated = Set(packages.installed.filter(\.isOutdated).map(\.id))
-            await recheckChanged()
+            await recheckChanged(now: true)
             upgrades = upgrades.filter { key, state in
                 state == .waiting || state == .running || (outdated.contains(key) && state != .done)
             }
@@ -322,6 +328,33 @@ final class AppModel {
         if item.isSelf { return "Appmeister" }
         let paths = Set((result?.apps ?? []).filter { $0.app.caskToken == item.token }.map(\.app.path))
         return NSWorkspace.shared.runningApplications.first { paths.contains($0.bundleURL?.path ?? "") }?.localizedName
+    }
+
+    // MARK: Sparkle
+
+    /// Aktualisierungen von Apps mit Sparkle, der Schlüssel ist die Kennung des Eintrags
+    private(set) var appUpdates: [String: Upgrade] = [:]
+
+    func canUpdate(_ report: AppReport) -> Bool { !isSelf(report) && SparkleUpdate.isPossible(for: report) }
+
+    func update(_ report: AppReport) async {
+        guard ![.running, .done].contains(appUpdates[report.id]) else { return }
+        if NSWorkspace.shared.runningApplications.contains(where: { $0.bundleURL?.path == report.app.path }) {
+            let name = report.app.name
+            appUpdates[report.id] = .failed(LocalText("\(name) läuft noch. Bitte erst beenden.", "\(name) is still running. Please quit it first."))
+            return
+        }
+        appUpdates[report.id] = .running
+        switch await SparkleUpdate.run(report) {
+        case .installed:
+            appUpdates[report.id] = .done
+            await recheckChanged(now: true)
+        case .afterQuit:
+            appUpdates[report.id] = .failed(LocalText("\(report.app.name) wurde inzwischen geöffnet. Das Update wird nach dem Beenden installiert.",
+                                                      "\(report.app.name) has been opened in the meantime. The update will be installed after you quit it."))
+        case .failed(let text):
+            appUpdates[report.id] = .failed(text)
+        }
     }
 
     // MARK: Auswertung
@@ -416,8 +449,8 @@ final class AppModel {
     /// Lädt die neue Version, tauscht die App aus und startet sie neu.
     func updateSelf() async {
         guard selfUpdate != .running else { return }
-        guard !isUpgrading, !adoptions.values.contains(.running) else {
-            selfUpdate = .failed(LocalText("Homebrew arbeitet noch. Bitte danach noch einmal versuchen.", "Homebrew is still working. Please try again afterwards."))
+        guard !isUpgrading, !adoptions.values.contains(.running), !appUpdates.values.contains(.running) else {
+            selfUpdate = .failed(LocalText("Ein anderes Update läuft noch. Bitte danach noch einmal versuchen.", "Another update is still running. Please try again afterwards."))
             return
         }
         selfUpdate = .running

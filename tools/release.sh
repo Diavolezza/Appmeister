@@ -8,7 +8,7 @@ out=build/release
 rm -rf "$out"; mkdir -p "$out"
 
 xcodebuild -project "$name.xcodeproj" -scheme "$name" -configuration Release \
-  -destination "generic/platform=macOS" -derivedDataPath build/archive -archivePath "$out/$name.xcarchive" -quiet archive
+  -destination "generic/platform=macOS" -derivedDataPath build/archive -archivePath "$out/$name.xcarchive" -packageAuthorizationProvider netrc -quiet archive
 
 cat > "$out/export.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?>
