@@ -235,14 +235,19 @@ final class AppModel {
 
     /// Alles, was unter „Updates“ steht und sich mit Homebrew aktualisieren lässt
     var upgradable: [BrewItem] {
-        (reports(.updates).compactMap(cask) + brewItems).filter { !$0.pinned && !$0.isSelf }
+        (reports(.updates).compactMap(cask) + brewItems).filter { isOpen($0) && !$0.isSelf }
     }
 
     /// Gilt, bis alle Pakete fertig sind und die Liste neu eingelesen ist.
     private(set) var isUpgrading = false
 
     /// Eben über Homebrew aktualisiert, die Quellen dieser App werden noch neu abgefragt.
-    func isUpgraded(_ report: AppReport) -> Bool { report.app.caskToken.map { upgrades["cask/" + $0] == .done } ?? false }
+    func isUpgraded(_ report: AppReport) -> Bool {
+        guard let token = report.app.caskToken else { return false }
+        return upgrades.contains { $0.value == .done && $0.key.hasPrefix("cask/") && $0.key.hasSuffix("/" + token) }   // Davor kann ein Tap stehen.
+    }
+
+    private func isOpen(_ item: BrewItem) -> Bool { item.isOutdated && !item.pinned && upgrades[item.id] != .done }
 
     func upgrade(_ items: [BrewItem]) {
         let new = items.filter { ![.waiting, .running, .done].contains(upgrades[$0.id]) }
@@ -366,12 +371,13 @@ final class AppModel {
     var brewInstalled: [BrewItem] { result?.brewInstalled ?? [] }
 
     var brewItems: [BrewItem] { result?.brew ?? [] }
-    var updateCount: Int { reports(.updates).count + brewItems.filter { !$0.pinned }.count }
+    /// Fertige Pakete zählen sofort nicht mehr, auch wenn sie noch kurz in der Liste stehen.
+    var updateCount: Int { reports(.updates).count { !isUpgraded($0) } + brewItems.count(where: isOpen) }
 
     func count(_ filter: Filter) -> Int {
         switch filter {
         case .updates: updateCount
-        case .homebrew: brewInstalled.filter(\.isOutdated).count   // wie bei „Updates“: nur, was zu tun ist
+        case .homebrew: brewInstalled.count { $0.isOutdated && upgrades[$0.id] != .done }   // wie bei „Updates“: nur, was zu tun ist
         default: reports(filter).count
         }
     }
