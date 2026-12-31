@@ -155,8 +155,13 @@ final class AppModel {
             }
             apply(new)
             upgrades = upgrades.filter { $0.value == .running || $0.value == .waiting }
-            appUpdates = appUpdates.filter { $0.value == .running || $0.value == .waiting }
+            appUpdates = appUpdates.filter { [.running, .waiting, .done].contains($0.value) }
             await notify(show: daily)
+            // Der Scan kann eine App gelesen haben, bevor ihr Update fertig war. Bis zur neuen Abfrage bleibt es bei „Aktualisiert“.
+            await recheckChanged(now: true)
+            let stale = Set(Scanner.changed((result?.apps ?? []).filter { appUpdates[$0.id] == .done }).map(\.id))
+            appUpdates = appUpdates.filter { $0.value != .done || stale.contains($0.key) }
+            await recheckPackages()
         }
     }
 
@@ -383,21 +388,23 @@ final class AppModel {
         let packages = upgradable
         let apps = updatableApps.map(\.id)
         for id in apps where appUpdates[id] != .running { appUpdates[id] = .waiting }
-        upgrade(packages)
-        await upgradeTask?.value
-        for id in apps {
+        await InstallRun.run(packages: {
+            upgrade(packages)
+            await upgradeTask?.value
+            return packages.map { outcome(upgrades[$0.id]) }
+        }, apps: apps, update: { id in
             // Seit dem Klick kann sich der Eintrag geändert haben.
             if let report = updatableApps.first(where: { $0.id == id }) { await update(report) }
             if appUpdates[id] == .waiting { appUpdates[id] = nil }
-        }
-        guard ownUpdate != nil else { return }
-        let states = packages.map { upgrades[$0.id] } + apps.map { appUpdates[$0] }
-        if states.contains(where: { if case .failed = $0 { true } else { false } }) {
+            return outcome(appUpdates[id])
+        }, own: ownUpdate == nil ? nil : { await self.updateSelf() }, postponeOwn: {
             selfUpdate = .failed(LocalText("Noch nicht installiert, denn nach dem Neustart wären die Meldungen zu den anderen Updates weg. Bitte hier einzeln aktualisieren.",
                                            "Not installed yet, because the messages about the other updates would be gone after the restart. Please update here separately."))
-        } else {
-            await updateSelf()
-        }
+        })
+    }
+
+    private func outcome(_ state: Upgrade?) -> InstallRun.Outcome {
+        if case .failed = state { .failed } else { .installed }
     }
 
     // MARK: Auswertung

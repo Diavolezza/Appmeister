@@ -10,6 +10,7 @@ final class SparkleUpdate: NSObject {
 
     private let app: URL
     private let channel: String?
+    private let feed: String?
     private var updater: SPUUpdater?
     private var continuation: CheckedContinuation<Outcome, Never>?
     private var isInstalled = false
@@ -30,6 +31,8 @@ final class SparkleUpdate: NSObject {
     private init(_ report: AppReport) {
         app = URL(filePath: report.app.path)
         channel = report.decisive?.channel
+        // Wie beim Scan: In älteren Apps steht oft noch `http`, das macOS hier nicht zulässt.
+        feed = report.app.feedURL.map { $0.hasPrefix("http://") && !$0.hasPrefix("http://localhost") ? "https" + $0.dropFirst(4) : $0 }
     }
 
     private func run() async -> Outcome {
@@ -69,6 +72,10 @@ final class SparkleUpdate: NSObject {
                 return LocalText("Die geladene Datei ist nicht richtig signiert und wurde deshalb nicht installiert. Bitte die App öffnen und dort aktualisieren.",
                                  "The downloaded file is not signed correctly and was therefore not installed. Please open the app and update it there.")
             }
+            if causes.contains(.downloadError) || causes.contains(.appcastError) {
+                return LocalText("Das Laden ist fehlgeschlagen. Bitte die Internetverbindung prüfen und es noch einmal versuchen.",
+                                 "The download failed. Please check your internet connection and try again.")
+            }
             if causes.contains(.noUpdateError) {
                 return LocalText("Der Hersteller bietet dieses Update hier nicht an. Bitte die App öffnen und dort nachsehen.",
                                  "The vendor does not offer this update here. Please open the app and check there.")
@@ -86,6 +93,8 @@ final class SparkleUpdate: NSObject {
 
 extension SparkleUpdate: SPUUpdaterDelegate {
     func allowedChannels(for updater: SPUUpdater) -> Set<String> { channel.map { [$0] } ?? [] }
+
+    func feedURLString(for updater: SPUUpdater) -> String? { feed }
 
     /// Ob die App selbst nach Updates suchen darf, entscheidet der Benutzer dort.
     func updaterShouldPromptForPermissionToCheck(forUpdates updater: SPUUpdater) -> Bool { false }

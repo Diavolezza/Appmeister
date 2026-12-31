@@ -92,6 +92,7 @@ flowchart TB
 | `Homebrew` | Runs `brew` and evaluates its output |
 | `SelfUpdate` | Downloads a new version of Appmeister, verifies it and replaces the app |
 | `SparkleUpdate` | Updates apps that use Sparkle |
+| `InstallRun` | Defines the order when all updates are installed |
 | `FolderWatcher` | Reports changes in folders (FSEvents) |
 | `ReleaseNotes` | Loads the details shown under “What’s new?” |
 | `UpdateHistory` | Compares two results and counts the updates for the statistics |
