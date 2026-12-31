@@ -36,13 +36,23 @@ struct AppmeisterApp: App {
         MenuBarExtra {
             MenuContent().environment(model)
         } label: {
-            Image(nsImage: MenuBarSymbol.image(step: model.scanStep, besideNumber: model.updateCount > 0)).accessibilityLabel("Appmeister")
-            if model.updateCount > 0 { Text("\(model.updateCount)") }
+            MenuBarLabel(count: model.updateCount).environment(model)
         }
 
         Settings {
             SettingsView().environment(model)
         }
+    }
+}
+
+/// Eigene Ansicht, damit die Zahl nicht für jedes Bild der Animation neu ermittelt wird
+private struct MenuBarLabel: View {
+    @Environment(AppModel.self) private var model
+    let count: Int
+
+    var body: some View {
+        Image(nsImage: MenuBarSymbol.image(step: model.scanStep, besideNumber: count > 0)).accessibilityLabel("Appmeister")
+        if count > 0 { Text("\(count)") }
     }
 }
 
