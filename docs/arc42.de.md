@@ -133,6 +133,12 @@ Ist der Katalog oder die Mehrheit der Quellen nicht erreichbar, gilt der Scan al
 
 Einige Apps legen Updates in anderen Ordnern ab. Deshalb wird derselbe Vergleich auch beim Wechsel zu Appmeister und etwa alle zehn Minuten ausgeführt.
 
+### Alle Updates installieren
+
+1. Zuerst aktualisiert `brew` die veralteten Pakete.
+2. Danach folgen die Apps mit Sparkle, eine nach der anderen. Laufende Apps werden übersprungen.
+3. Zuletzt kommt Appmeister selbst, weil es danach neu startet. Ist vorher etwas fehlgeschlagen, bleibt dieser Schritt aus, damit die Meldungen sichtbar bleiben.
+
 ### Übergabe an Homebrew
 
 Angeboten werden Apps, die sich nicht selbst aktualisieren und zu denen genau ein Cask mit derselben Version und ohne weitere Abhängigkeiten passt. `brew install --cask --adopt` lädt den Cask, vergleicht die Versionen und behält die vorhandene App.

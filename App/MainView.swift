@@ -162,66 +162,78 @@ struct AppRow: View {
     @State private var expanded = false
     @State private var asksToAdopt = false
 
+    // Meldungen und Einzelheiten sind eigene Zeilen. In kurzen Listen passt macOS die Höhe einer vorhandenen Zeile nicht an.
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                Button { expanded.toggle() } label: {
-                    Image(systemName: "chevron.right").rotationEffect(.degrees(expanded ? 90 : 0)).frame(width: 14)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(expanded ? t("Einzelheiten ausblenden", "Hide details") : t("Einzelheiten anzeigen", "Show details"))
-                Image(nsImage: NSWorkspace.shared.icon(forFile: report.app.path)).resizable().frame(width: 32, height: 32)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(report.app.name).fontWeight(.medium)
-                    HStack(spacing: 14) {
-                        versionLine.foregroundStyle(.secondary)
-                        if !model.isExcluded(report), !offersAdoption { hint }
-                    }
-                    .font(.callout)
-                }
-                Spacer(minLength: 24)
-                if report.status == .possible, !model.isIgnored(report), !model.isExcluded(report) {
-                    Button(t("Version überspringen", "Skip Version")) { model.toggleIgnore(report) }
-                        .help(t("Ausblenden, bis eine andere Version gemeldet wird", "Hide until a different version is reported"))
-                }
-                if report.status == .uncheckable || report.status == .failed, !model.isExcluded(report) {
-                    Menu(t("Melden", "Report")) { SubmissionButtons(report: report) }
-                        .fixedSize()
-                        .help(t("App melden, damit sie künftig geprüft werden kann", "Report the app so that it can be checked in future"))
-                }
-                if model.adoptions[report.id] == .running {
-                    ProgressView().controlSize(.small)
-                    Text(t("Wird übergeben", "Handing over")).foregroundStyle(.secondary)
-                } else if offersAdoption {
-                    Button(t("Übergeben …", "Hand Over …")) { asksToAdopt = true }
-                } else if let cask = model.cask(for: report) {
-                    UpgradeButton(item: cask)
-                } else if model.isUpgraded(report) {
-                    UpgradedLabel()
-                } else if model.appUpdates[report.id] == .running {
-                    ProgressView().controlSize(.small)
-                    Text(t("Wird aktualisiert", "Updating")).foregroundStyle(.secondary)
-                } else if model.canUpdate(report) {
-                    Button(t("Aktualisieren", "Update")) { Task { await model.update(report) } }
-                        .help(t("\(report.app.name) direkt in Appmeister aktualisieren. Geprüft wird die Signatur des Herstellers.", "Update \(report.app.name) right here in Appmeister. The vendor’s signature is verified."))
-                } else if model.isSelf(report) {
-                    if report.decisive?.isNewer == true { SelfUpdateButton(report: report) }
-                } else {
-                    Button(report.decisive?.source == .appStore ? "App Store" : t("Öffnen", "Open")) { model.open(report) }
-                        .help(report.decisive?.source == .appStore ? t("Im App Store zeigen", "Show in the App Store") : t("App starten und dort aktualisieren", "Launch the app and update it there"))
-                }
-                // Als Text gesetzt hat das Symbol die Zeilenhöhe der anderen Knöpfe, als Bild wäre der Knopf niedriger.
-                Menu { actions } label: { Text(Image(systemName: "ellipsis")) }
-                    .menuIndicator(.hidden).fixedSize().accessibilityLabel(t("Weitere Aktionen", "More actions"))
+        header.listRowSeparator(failures.isEmpty && !showsDetails ? .automatic : .hidden, edges: .bottom)
+            .task(id: showsDetails ? model.notesKey(report) : nil) { if showsDetails, ReleaseNotes.isAvailable(for: report) { await model.loadNotes(report) } }
+        ForEach(failures, id: \.self) { text in
+            FailureText(text: text).extraRow(showsSeparator: text == failures.last && !showsDetails)
+        }
+        if showsDetails {
+            if ReleaseNotes.isAvailable(for: report) { NotesView(report: report).extraRow(showsSeparator: false).id(model.isLoadingNotes(report)) }
+            SourceList(report: report).extraRow(showsSeparator: true)
+        }
+    }
+
+    private var showsDetails: Bool { expanded && !model.isExcluded(report) }
+
+    private var failures: [LocalText] {
+        [model.cask(for: report).flatMap { model.upgrades[$0.id] }, model.isSelf(report) ? model.selfUpdate : nil,
+         model.appUpdates[report.id], model.adoptions[report.id]].compactMap { if case .failed(let text) = $0 { text } else { nil } }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Button { expanded.toggle() } label: {
+                Image(systemName: "chevron.right").rotationEffect(.degrees(expanded ? 90 : 0)).frame(width: 14)
             }
-            if let cask = model.cask(for: report) { UpgradeError(item: cask).padding(.leading, 66) }
-            if model.isSelf(report), case .failed(let text) = model.selfUpdate { FailureText(text: text).padding(.leading, 66) }
-            if case .failed(let text) = model.appUpdates[report.id] { FailureText(text: text).padding(.leading, 66) }
-            if case .failed(let text) = model.adoptions[report.id] { FailureText(text: text).padding(.leading, 66) }
-            if expanded, !model.isExcluded(report) {
-                if ReleaseNotes.isAvailable(for: report) { NotesView(report: report).padding(.leading, 66) }
-                SourceList(report: report).padding(.leading, 66)
+            .buttonStyle(.plain)
+            .accessibilityLabel(expanded ? t("Einzelheiten ausblenden", "Hide details") : t("Einzelheiten anzeigen", "Show details"))
+            Image(nsImage: NSWorkspace.shared.icon(forFile: report.app.path)).resizable().frame(width: 32, height: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(report.app.name).fontWeight(.medium)
+                HStack(spacing: 14) {
+                    versionLine.foregroundStyle(.secondary)
+                    if !model.isExcluded(report), !offersAdoption { hint }
+                }
+                .font(.callout)
             }
+            Spacer(minLength: 24)
+            if report.status == .possible, !model.isIgnored(report), !model.isExcluded(report) {
+                Button(t("Version überspringen", "Skip Version")) { model.toggleIgnore(report) }
+                    .help(t("Ausblenden, bis eine andere Version gemeldet wird", "Hide until a different version is reported"))
+            }
+            if report.status == .uncheckable || report.status == .failed, !model.isExcluded(report) {
+                Menu(t("Melden", "Report")) { SubmissionButtons(report: report) }
+                    .fixedSize()
+                    .help(t("App melden, damit sie künftig geprüft werden kann", "Report the app so that it can be checked in future"))
+            }
+            if model.adoptions[report.id] == .running {
+                ProgressView().controlSize(.small)
+                Text(t("Wird übergeben", "Handing over")).foregroundStyle(.secondary)
+            } else if offersAdoption {
+                Button(t("Übergeben …", "Hand Over …")) { asksToAdopt = true }
+            } else if let cask = model.cask(for: report) {
+                UpgradeButton(item: cask)
+            } else if model.isUpgraded(report) {
+                UpgradedLabel()
+            } else if model.appUpdates[report.id] == .waiting {
+                Text(t("Wartet", "Waiting")).foregroundStyle(.secondary)
+            } else if model.appUpdates[report.id] == .running {
+                ProgressView().controlSize(.small)
+                Text(t("Wird aktualisiert", "Updating")).foregroundStyle(.secondary)
+            } else if model.canUpdate(report) {
+                Button(t("Aktualisieren", "Update")) { Task { await model.update(report) } }
+                    .help(t("\(report.app.name) direkt in Appmeister aktualisieren. Geprüft wird die Signatur des Herstellers.", "Update \(report.app.name) right here in Appmeister. The vendor’s signature is verified."))
+            } else if model.isSelf(report) {
+                if report.decisive?.isNewer == true { SelfUpdateButton(report: report) }
+            } else {
+                Button(report.decisive?.source == .appStore ? "App Store" : t("Öffnen", "Open")) { model.open(report) }
+                    .help(report.decisive?.source == .appStore ? t("Im App Store zeigen", "Show in the App Store") : t("App starten und dort aktualisieren", "Launch the app and update it there"))
+            }
+            // Als Text gesetzt hat das Symbol die Zeilenhöhe der anderen Knöpfe, als Bild wäre der Knopf niedriger.
+            Menu { actions } label: { Text(Image(systemName: "ellipsis")) }
+                .menuIndicator(.hidden).fixedSize().accessibilityLabel(t("Weitere Aktionen", "More actions"))
         }
         .padding(.vertical, 3)
         .alignmentGuide(.listRowSeparatorLeading) { _ in 66 }   // sonst beginnt die Linie bei „Aktualisiert“
@@ -357,7 +369,6 @@ struct NotesView: View {
         }
         .font(.callout)
         .frame(maxWidth: 640, alignment: .leading)
-        .task(id: model.notesKey(report)) { await model.loadNotes(report) }
     }
 }
 
@@ -432,14 +443,12 @@ struct SelfUpdateButton: View {
     }
 }
 
-struct UpgradeError: View {
-    @Environment(AppModel.self) private var model
-    let item: BrewItem
-
-    var body: some View {
-        if case .failed(let text) = model.upgrades[item.id] {
-            FailureText(text: text)
-        }
+private extension View {
+    /// Zeile unter einer App oder einem Paket, eingerückt bis zum Namen
+    func extraRow(showsSeparator: Bool, indent: CGFloat = 66) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading).padding(.leading, indent).padding(.bottom, 3)
+            .alignmentGuide(.listRowSeparatorLeading) { _ in indent }
+            .listRowSeparator(.hidden, edges: .top).listRowSeparator(showsSeparator ? .automatic : .hidden, edges: .bottom)
     }
 }
 
@@ -472,13 +481,21 @@ extension BrewItem {
 struct BrewRow: View {
     let item: BrewItem
 
+    @Environment(AppModel.self) private var model
+
+    private var failure: LocalText? { if case .failed(let text) = model.upgrades[item.id] { text } else { nil } }
+
     var body: some View {
+        header.listRowSeparator(failure == nil ? .automatic : .hidden, edges: .bottom)
+        if let failure { FailureText(text: failure).extraRow(showsSeparator: true, indent: 42).id(failure) }
+    }
+
+    private var header: some View {
         HStack(spacing: 10) {
             Image(systemName: "mug").frame(width: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).fontWeight(.medium)
                 Text("\(item.installed) → \(item.latest)\(item.pinned ? t(", angeheftet", ", pinned") : "")").font(.callout).foregroundStyle(.secondary)
-                UpgradeError(item: item)
             }
             Spacer()
             Text(item.isCask ? "Cask" : t("Formel", "Formula")).font(.caption).foregroundStyle(.secondary)
@@ -489,6 +506,7 @@ struct BrewRow: View {
             if !item.pinned { UpgradeButton(item: item) }
         }
         .padding(.vertical, 3)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 42 }
     }
 }
 
@@ -504,17 +522,15 @@ private struct MainToolbar: ViewModifier {
                     ToolbarItem(placement: .primaryAction) { storeButton }
                     ToolbarSpacer(.fixed, placement: .primaryAction)
                 }
-                if !model.upgradable.isEmpty {
-                    ToolbarItem(placement: .primaryAction) { homebrewButton }
-                    ToolbarSpacer(.fixed, placement: .primaryAction)
-                }
+                ToolbarItem(placement: .primaryAction) { installButton }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
                 ToolbarItem(placement: .primaryAction) { scanButton }
             }
         } else {
             content.toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     if model.hasStoreUpdates { storeButton }
-                    if !model.upgradable.isEmpty { homebrewButton }
+                    installButton
                     scanButton
                 }
             }
@@ -527,10 +543,17 @@ private struct MainToolbar: ViewModifier {
             .help(t("Update-Seite im App Store öffnen", "Open the updates page in the App Store"))
     }
 
-    private var homebrewButton: some View {
-        Button(t("Homebrew aktualisieren", "Upgrade Homebrew"), systemImage: "mug") { model.upgrade(model.upgradable) }
-            .labelStyle(.titleAndIcon).disabled(model.isUpgrading)
-            .help(t("Alle veralteten Homebrew-Pakete aktualisieren", "Upgrade all outdated Homebrew packages"))
+    private var installButton: some View {
+        let count = model.installableCount
+        let title = switch count {
+        case 0: t("Updates installieren", "Install Updates")
+        case 1: t("1 Update installieren", "Install 1 Update")
+        default: t("\(count) Updates installieren", "Install \(count) Updates")
+        }
+        return Button(title, systemImage: "arrow.down.circle") { Task { await model.installAll() } }
+            .labelStyle(.titleAndIcon).disabled(count == 0 || model.isInstallingAll || model.isUpgrading)
+            .help(t("Alle Updates mit dem Knopf „Aktualisieren“ nacheinander installieren. Laufende Apps werden übersprungen.",
+                    "Install all updates that have an “Update” button, one after another. Running apps are skipped."))
     }
 
     @ViewBuilder private var scanButton: some View {

@@ -32,8 +32,9 @@ Damit Homebrew Apps austauschen kann, muss Appmeister in den Systemeinstellungen
 - Apps ohne Update-Quelle erscheinen unter „Nicht prüfbar“. Der Eintrag fehlt, solange es keine solchen Apps gibt. „Melden“ öffnet dort ein ausgefülltes GitHub-Formular oder eine Mail
 - Eine gemeldete Version lässt sich über das Menü „…“ überspringen, bis die nächste erscheint
 - Eine App lässt sich von der Prüfung ausnehmen, solange die installierte Version gleich bleibt
-- Veraltete Homebrew-Formeln und Casks einzeln oder alle auf einmal aktualisieren, dazu eine Liste aller installierten Pakete
+- Veraltete Homebrew-Formeln und Casks aktualisieren, dazu eine Liste aller installierten Pakete
 - Apps, die sich mit [Sparkle](https://sparkle-project.org) aktualisieren, direkt aus der Liste aktualisieren. Installiert wird nur eine Version mit gültiger Signatur des Herstellers
+- Ein Knopf wie „5 Updates installieren“ installiert nacheinander alles, was Appmeister selbst aktualisieren kann: Homebrew-Pakete, Apps mit Sparkle und zuletzt Appmeister. Laufende Apps werden übersprungen
 - Von Webseiten geladene Apps an Homebrew übergeben, sofern Homebrew dieselbe Version hat und die App sich nicht selbst aktualisiert
 - Ein Knopf öffnet die Update-Seite im App Store, dort lassen sich alle Store-Apps auf einmal aktualisieren
 - Aktualisierte Apps und Homebrew-Pakete verschwinden ohne neuen Scan aus der Liste

@@ -133,6 +133,12 @@ If the catalog or most of the sources cannot be reached, the scan counts as fail
 
 Some apps store updates in other folders. The same comparison therefore also runs when switching to Appmeister and about every ten minutes.
 
+### Install all updates
+
+1. `brew` upgrades the outdated packages first.
+2. The apps with Sparkle follow, one after another. Running apps are skipped.
+3. Appmeister itself comes last because it restarts afterwards. If something failed before, this step is left out so that the messages stay visible.
+
 ### Handover to Homebrew
 
 Offered are apps that do not update themselves and that match exactly one cask with the same version and without further dependencies. `brew install --cask --adopt` downloads the cask, compares the versions and keeps the existing app.

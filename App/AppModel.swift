@@ -155,7 +155,7 @@ final class AppModel {
             }
             apply(new)
             upgrades = upgrades.filter { $0.value == .running || $0.value == .waiting }
-            appUpdates = appUpdates.filter { $0.value == .running }
+            appUpdates = appUpdates.filter { $0.value == .running || $0.value == .waiting }
             await notify(show: daily)
         }
     }
@@ -245,6 +245,7 @@ final class AppModel {
 
     /// Gilt, bis alle Pakete fertig sind und die Liste neu eingelesen ist.
     private(set) var isUpgrading = false
+    private var upgradeTask: Task<Void, Never>?
 
     /// Eben aktualisiert, die Quellen dieser App werden noch neu abgefragt.
     func isUpgraded(_ report: AppReport) -> Bool {
@@ -262,7 +263,7 @@ final class AppModel {
         upgradeQueue += new
         guard !isUpgrading else { return }
         isUpgrading = true
-        Task { await runUpgrades() }
+        upgradeTask = Task { await runUpgrades() }
     }
 
     private func runUpgrades() async {
@@ -354,6 +355,48 @@ final class AppModel {
                                                       "\(report.app.name) has been opened in the meantime. The update will be installed after you quit it."))
         case .failed(let text):
             appUpdates[report.id] = .failed(text)
+        }
+    }
+
+    // MARK: Alle Updates installieren
+
+    private(set) var isInstallingAll = false
+
+    /// Apps mit offenem Update, die Sparkle austauschen kann
+    private var updatableApps: [AppReport] {
+        reports(.updates).filter { cask(for: $0) == nil && canUpdate($0) && !isUpgraded($0) }
+    }
+
+    /// Appmeister selbst, sofern die laufende App ein Update hat und nicht über Homebrew installiert ist
+    private var ownUpdate: AppReport? {
+        reports(.updates).first { isSelf($0) && $0.app.path == Bundle.main.bundlePath && $0.decisive?.isNewer == true && cask(for: $0) == nil }
+    }
+
+    /// So viele der offenen Updates kann Appmeister selbst installieren.
+    var installableCount: Int { upgradable.count + updatableApps.count + (ownUpdate == nil ? 0 : 1) }
+
+    /// Erst Homebrew, dann Apps mit Sparkle, zuletzt Appmeister, weil es danach neu startet
+    func installAll() async {
+        guard !isInstallingAll else { return }
+        isInstallingAll = true
+        defer { isInstallingAll = false }
+        let packages = upgradable
+        let apps = updatableApps.map(\.id)
+        for id in apps where appUpdates[id] != .running { appUpdates[id] = .waiting }
+        upgrade(packages)
+        await upgradeTask?.value
+        for id in apps {
+            // Seit dem Klick kann sich der Eintrag geändert haben.
+            if let report = updatableApps.first(where: { $0.id == id }) { await update(report) }
+            if appUpdates[id] == .waiting { appUpdates[id] = nil }
+        }
+        guard ownUpdate != nil else { return }
+        let states = packages.map { upgrades[$0.id] } + apps.map { appUpdates[$0] }
+        if states.contains(where: { if case .failed = $0 { true } else { false } }) {
+            selfUpdate = .failed(LocalText("Noch nicht installiert, denn nach dem Neustart wären die Meldungen zu den anderen Updates weg. Bitte hier einzeln aktualisieren.",
+                                           "Not installed yet, because the messages about the other updates would be gone after the restart. Please update here separately."))
+        } else {
+            await updateSelf()
         }
     }
 
@@ -479,6 +522,13 @@ final class AppModel {
     enum Notes { case loading, loaded(ReleaseNotes), none, failed }
 
     func notesKey(_ report: AppReport) -> String { "\(report.id)|\(report.app.versionKey)|\(report.headline?.latest ?? "")|\(Localization.shared.language)" }
+
+    func isLoadingNotes(_ report: AppReport) -> Bool {
+        switch notes[notesKey(report)] {
+        case nil, .loading: true
+        default: false
+        }
+    }
 
     func loadNotes(_ report: AppReport) async {
         let key = notesKey(report)

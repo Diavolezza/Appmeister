@@ -32,8 +32,9 @@ For Homebrew to replace apps, Appmeister must be enabled in System Settings unde
 - Apps without an update source appear under “Can’t Check”. The entry is hidden while there are none. “Report” opens a pre-filled GitHub form or an email there
 - Skip a reported version until the next one appears
 - Exclude an app from checking as long as the installed version stays the same
-- Upgrade outdated Homebrew formulae and casks one by one or all at once, plus a list of all installed packages
+- Upgrade outdated Homebrew formulae and casks, plus a list of all installed packages
 - Update apps that use [Sparkle](https://sparkle-project.org) directly from the list. Only a version with a valid signature of the vendor is installed
+- A button such as “Install 5 Updates” installs everything Appmeister can update itself, one after another: Homebrew packages, apps with Sparkle and finally Appmeister. Running apps are skipped
 - Hand apps downloaded from websites over to Homebrew, if Homebrew has the same version and the app does not update itself
 - A button opens the updates page in the App Store, where you can update all store apps at once
 - Updated apps and Homebrew packages disappear from the list without a new scan
