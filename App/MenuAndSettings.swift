@@ -31,6 +31,7 @@ struct MenuContent: View {
         }
         Divider()
         Button(t("Fenster öffnen", "Open Window")) { openMain() }
+        if let lastScan = model.lastScan { Text(lastScan) }
         Button(t("Jetzt scannen", "Scan Now")) { model.startScan() }.disabled(model.isScanning)
         SettingsLink { Text(t("Einstellungen", "Settings")) }
         HelpButton()

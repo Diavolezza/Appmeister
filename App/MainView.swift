@@ -62,8 +62,7 @@ struct MainView: View {
 
     private var subtitle: String {
         if model.isScanning { return t("Scan läuft", "Scanning") }
-        guard let date = model.result?.date else { return "" }
-        return t("Letzter Scan: ", "Last scan: ") + date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Localization.shared.locale))
+        return model.lastScan ?? ""
     }
 
     @ViewBuilder private var content: some View {

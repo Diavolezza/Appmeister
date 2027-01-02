@@ -194,6 +194,11 @@ final class AppModel {
         try? JSONEncoder().encode(value).write(to: url, options: .atomic)
     }
 
+    /// „Letzter Scan“ mit Datum und Uhrzeit, für Fenster und Menüleiste
+    var lastScan: String? {
+        (result?.date).map { t("Letzter Scan: ", "Last scan: ") + $0.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Localization.shared.locale)) }
+    }
+
     // MARK: Nach einem Update
 
     /// Vergleicht die Apps mit offenen Updates mit dem Programme-Ordner und prüft geänderte sofort neu.
