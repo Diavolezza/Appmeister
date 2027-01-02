@@ -13,6 +13,7 @@ struct MenuContent: View {
         } else if model.updateCount == 0 {
             Text(model.result == nil ? t("Noch kein Scan", "No scan yet") : t("Keine Updates gefunden", "No updates found"))
         }
+        if let lastScan = model.lastScan { Text(lastScan) }
         if !updates.isEmpty {
             Section(t("Apps mit Update", "Apps with Updates")) {
                 ForEach(updates.prefix(limit)) { report in
@@ -31,7 +32,6 @@ struct MenuContent: View {
         }
         Divider()
         Button(t("Fenster öffnen", "Open Window")) { openMain() }
-        if let lastScan = model.lastScan { Text(lastScan) }
         Button(t("Jetzt scannen", "Scan Now")) { model.startScan() }.disabled(model.isScanning)
         SettingsLink { Text(t("Einstellungen", "Settings")) }
         HelpButton()
